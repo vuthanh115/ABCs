@@ -101,6 +101,41 @@
     .ws-input {
       user-select: text;
     }
+    @keyframes popBurst {
+      0% { transform: scale(1); opacity: 1; }
+      60% { transform: scale(1.45); opacity: 0.7; }
+      100% { transform: scale(0.2); opacity: 0; }
+    }
+    .animate-burst {
+      animation: popBurst 0.28s ease-out forwards;
+    }
+    .mem-card {
+      perspective: 700px;
+    }
+    .mem-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .mem-card.flipped .mem-card-inner {
+      transform: rotateY(180deg);
+    }
+    .mem-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 1rem;
+    }
+    .mem-back {
+      transform: rotateY(180deg);
+    }
     @media print {
       header, nav, #toastBox, #confettiCanvas, .no-print {
         display: none !important;
@@ -153,11 +188,12 @@
   <!-- HEADER -->
   <header class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b-2 border-amber-200 dark:border-slate-800 shadow-sm">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
-      <!-- Logo & Tiêu đề -->
+      <!-- Logo & Bạn đồng hành -->
       <div class="flex items-center gap-2.5">
-        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-amber-400 via-orange-400 to-rose-500 flex items-center justify-center text-white text-xl sm:text-2xl shadow-md animate-float">
-          🎒
-        </div>
+        <button id="headerBuddyBadge" type="button" title="Bấm để chọn bạn đồng hành & đổi quà!" class="relative w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 via-orange-400 to-rose-500 flex items-center justify-center text-white text-2xl shadow-md animate-float cursor-pointer">
+          <span id="headerBuddyEmoji">🐻</span>
+          <span id="headerBuddyAcc" class="absolute -top-2 -right-1 text-sm pointer-events-none"></span>
+        </button>
         <div>
           <h1 class="text-base sm:text-xl font-black tracking-tight bg-gradient-to-r from-orange-600 via-rose-500 to-fuchsia-600 dark:from-amber-300 dark:via-orange-300 dark:to-pink-300 bg-clip-text text-transparent">
             Bé Vui Học Chữ Cái
@@ -168,7 +204,7 @@
         </div>
       </div>
 
-      <!-- Bộ điều khiển phải: Ngôn ngữ, Sao thưởng, Giao diện -->
+      <!-- Bộ điều khiển phải: Ngôn ngữ, Sao thưởng & Quà, Giao diện -->
       <div class="flex items-center gap-2 sm:gap-3">
         <!-- Chuyển đổi Song ngữ -->
         <div class="flex items-center bg-amber-100/90 dark:bg-slate-800 p-1 rounded-2xl border border-amber-200 dark:border-slate-700">
@@ -180,11 +216,14 @@
           </button>
         </div>
 
-        <!-- Huy hiệu Sao thưởng -->
-        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-amber-100 dark:bg-amber-500/20 border-2 border-amber-300 dark:border-amber-500/50 text-amber-800 dark:text-amber-300 font-black text-xs sm:text-sm shadow-inner" title="Tổng số sao bé đạt được">
+        <!-- Huy hiệu Sao thưởng & Mở Nhiệm vụ / Quà Sticker -->
+        <button id="btnOpenRewards" type="button" class="btn-3d relative flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-amber-100 hover:bg-amber-200 dark:bg-amber-500/20 dark:hover:bg-amber-500/30 border-2 border-amber-300 dark:border-amber-500/50 text-amber-800 dark:text-amber-300 font-black text-xs sm:text-sm" title="Mở Nhiệm vụ hằng ngày & Đổi Sticker">
           <span class="text-base sm:text-lg">⭐</span>
           <span id="starCountDisplay">0</span>
-        </div>
+          <span class="hidden sm:inline text-amber-600 dark:text-amber-400">• 🎁</span>
+          <span id="rewardsDot" class="hidden absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-rose-500 border-2 border-white dark:border-slate-900 animate-ping"></span>
+          <span id="rewardsDotStatic" class="hidden absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-rose-500 border-2 border-white dark:border-slate-900"></span>
+        </button>
 
         <!-- Nút bật / tắt âm thanh -->
         <button id="btnToggleSound" type="button" aria-label="Bật / Tắt âm thanh" title="Bật / Tắt âm thanh" class="btn-3d w-10 h-10 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 flex items-center justify-center text-lg">
@@ -195,13 +234,63 @@
         <button id="btnToggleTheme" type="button" aria-label="Đổi giao diện Sáng / Tối" title="Đổi giao diện Sáng / Tối" class="btn-3d w-10 h-10 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 flex items-center justify-center text-lg">
           <span id="themeIcon">🌙</span>
         </button>
+
+        <!-- Nút Góc Phụ Huynh -->
+        <button id="btnOpenParents" type="button" aria-label="Góc Phụ Huynh" title="Góc Phụ Huynh (Thống kê & Ôn tập thông minh)" class="btn-3d w-10 h-10 rounded-2xl bg-indigo-100 hover:bg-indigo-200 dark:bg-indigo-500/20 dark:hover:bg-indigo-500/30 border border-indigo-300 dark:border-indigo-500/50 flex items-center justify-center text-lg">
+          <span>👨‍👩‍👧</span>
+        </button>
       </div>
     </div>
   </header>
 
-  <!-- THANH CHUYỂN TAB 10 CHẾ ĐỘ -->
+  <!-- MODAL QUÀ THƯỞNG: NHIỆM VỤ HẰNG NGÀY, BẠN ĐỒNG HÀNH & SỔ STICKER -->
+  <div id="rewardsModal" class="no-print hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white dark:bg-cardbg border-2 border-amber-300 dark:border-amber-500/50 rounded-3xl w-full max-w-2xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden animate-pop">
+      <div class="p-4 sm:p-5 bg-gradient-to-r from-amber-100 via-orange-100 to-pink-100 dark:from-slate-800 dark:via-slate-800 dark:to-slate-900 border-b border-amber-200 dark:border-slate-700 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="text-3xl">🎁</span>
+          <div>
+            <h2 class="text-lg sm:text-xl font-black text-amber-900 dark:text-amber-300">Góc Quà Thưởng &amp; Nhiệm Vụ</h2>
+            <p class="text-xs font-bold text-slate-600 dark:text-slate-400">
+              Sao hiện có: <span id="modalStarBalance" class="text-amber-600 dark:text-amber-300 font-black">0 ⭐</span>
+            </p>
+          </div>
+        </div>
+        <button id="btnCloseRewards" type="button" class="btn-3d w-9 h-9 rounded-xl bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 font-black text-base">✕</button>
+      </div>
+
+      <!-- Chuyển tab bên trong Modal -->
+      <div class="px-4 pt-3 pb-2 flex items-center gap-2 border-b border-slate-200 dark:border-slate-700">
+        <button type="button" data-rwtab="quests" class="rw-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-amber-500 text-white shadow">🗺️ Nhiệm Vụ Hằng Ngày</button>
+        <button type="button" data-rwtab="buddy" class="rw-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">🐻 Bạn Đồng Hành</button>
+        <button type="button" data-rwtab="stickers" class="rw-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">✨ Sổ Sticker</button>
+      </div>
+
+      <!-- Nội dung cuộn -->
+      <div id="rewardsModalBody" class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- MODAL GÓC PHỤ HUYNH (CÓ KHÓA PHÉP TÍNH NHẸ + THỐNG KÊ ÔN TẬP THÔNG MINH) -->
+  <div id="parentsModal" class="no-print hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white dark:bg-cardbg border-2 border-indigo-300 dark:border-indigo-500/50 rounded-3xl w-full max-w-2xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden animate-pop">
+      <div class="p-4 sm:p-5 bg-gradient-to-r from-indigo-100 via-sky-100 to-teal-100 dark:from-slate-800 dark:via-slate-800 dark:to-slate-900 border-b border-indigo-200 dark:border-slate-700 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="text-3xl">👨‍👩‍👧</span>
+          <div>
+            <h2 class="text-lg sm:text-xl font-black text-indigo-900 dark:text-indigo-200">Góc Phụ Huynh &amp; Ôn Tập Thông Minh</h2>
+            <p class="text-xs font-bold text-slate-600 dark:text-slate-400">Theo dõi tiến độ, chữ hay nhầm &amp; tạo phiếu ôn tập riêng cho bé</p>
+          </div>
+        </div>
+        <button id="btnCloseParents" type="button" class="btn-3d w-9 h-9 rounded-xl bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 font-black text-base">✕</button>
+      </div>
+      <div id="parentsModalBody" class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- THANH CHUYỂN TAB 11 CHẾ ĐỘ -->
   <nav class="max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3 pb-1">
-    <div id="navTabsGrid" class="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2">
+    <div id="navTabsGrid" class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-11 gap-2">
       <!-- Các nút tab sẽ được tạo sạch bằng DOM helper -->
     </div>
   </nav>
@@ -501,10 +590,27 @@
               <div id="traceInfoMeaning" class="text-xs font-bold text-slate-500 dark:text-slate-400">Quả táo</div>
             </div>
           </div>
-          <button id="btnTraceSpeak" type="button" class="btn-3d px-3.5 py-2 rounded-xl bg-teal-500 hover:bg-teal-600 text-white text-xs sm:text-sm font-black flex items-center gap-1.5">
-            <span>🔊</span>
-            <span>Nghe đọc</span>
-          </button>
+          <div class="flex items-center gap-2">
+            <button id="btnToggleStarGuide" type="button" class="btn-3d px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs sm:text-sm font-black flex items-center gap-1">
+              <span>⭐</span>
+              <span>Sao dẫn đường: Bật</span>
+            </button>
+            <button id="btnTraceSpeak" type="button" class="btn-3d px-3.5 py-2 rounded-xl bg-teal-500 hover:bg-teal-600 text-white text-xs sm:text-sm font-black flex items-center gap-1.5">
+              <span>🔊</span>
+              <span>Nghe đọc</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Thanh tiến độ tô theo sao dẫn đường -->
+        <div id="traceProgressWrap" class="mb-3 px-3 py-2 rounded-2xl bg-amber-50/80 dark:bg-slate-900/80 border border-amber-200 dark:border-slate-700">
+          <div class="flex items-center justify-between text-xs font-extrabold mb-1">
+            <span class="text-amber-700 dark:text-amber-300">✨ Tô theo các ngôi sao dẫn đường để hoàn thành chữ</span>
+            <span id="traceProgressText" class="text-sky-700 dark:text-sky-300">⭐ 0% (0 / 0 sao)</span>
+          </div>
+          <div class="w-full h-2.5 bg-white dark:bg-slate-800 rounded-full overflow-hidden border border-amber-200 dark:border-slate-700">
+            <div id="traceProgressBar" class="h-full bg-gradient-to-r from-amber-400 via-orange-400 to-emerald-500 rounded-full transition-all duration-200" style="width: 0%"></div>
+          </div>
         </div>
 
         <!-- Thanh công cụ bút vẽ & kiểu chữ mẫu -->
@@ -569,6 +675,37 @@
         <!-- Tờ Phiếu Bài Tập -->
         <div id="worksheetPaper" class="bg-white dark:bg-cardbg border-2 border-orange-200 dark:border-slate-700 rounded-3xl p-4 sm:p-7 shadow-xl space-y-6">
           <!-- Nội dung 9 bài tập sẽ được render bằng DOM helper -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 11: TRÒ CHƠI PHẢN XẠ & TRÍ NHỚ (BẮN BÓNG, LẬT THẺ, NGHE CHỌN)  -->
+    <!-- =================================================================== -->
+    <section id="view-games" class="view-section hidden animate-pop">
+      <div class="max-w-3xl mx-auto">
+        <!-- Thanh chọn 3 mini-game -->
+        <div class="bg-white dark:bg-cardbg border-2 border-pink-300 dark:border-pink-500/40 rounded-3xl p-3.5 sm:p-4 mb-4 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg sm:text-xl font-black bg-gradient-to-r from-pink-600 via-rose-500 to-amber-500 dark:from-pink-300 dark:via-rose-300 dark:to-amber-300 bg-clip-text text-transparent">
+                🎮 Trò Chơi Phản Xạ &amp; Trí Nhớ
+              </h2>
+              <p class="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">
+                Học mà chơi kiểu Lingokids: Bắn bóng, Lật thẻ trí nhớ &amp; Luyện nghe!
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 bg-pink-50 dark:bg-slate-800 p-1 rounded-2xl border border-pink-200 dark:border-slate-700">
+              <button type="button" data-gamemode="balloon" class="game-mode-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow transition-all">🎈 Bắn Bóng</button>
+              <button type="button" data-gamemode="memory" class="game-mode-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black text-slate-600 dark:text-slate-300 transition-all">🃏 Lật Thẻ</button>
+              <button type="button" data-gamemode="listen" class="game-mode-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black text-slate-600 dark:text-slate-300 transition-all">🗣️ Nghe Chọn</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sân chơi động của 3 mini-game -->
+        <div id="gamesStage" class="bg-white dark:bg-cardbg border-2 border-pink-200 dark:border-slate-700 rounded-3xl p-4 sm:p-6 shadow-xl min-h-[420px]">
+          <!-- Nội dung mini-game được render bằng DOM helper -->
         </div>
       </div>
     </section>
@@ -708,7 +845,8 @@
       { id: 'odd', icon: '👀', label: 'Khác Loại' },
       { id: 'wordplay', icon: '🧩', label: 'Xếp & Tìm' },
       { id: 'trace', icon: '✍️', label: 'Tập Viết' },
-      { id: 'worksheet', icon: '📄', label: 'Phiếu BT' }
+      { id: 'worksheet', icon: '📄', label: 'Phiếu BT' },
+      { id: 'games', icon: '🎮', label: 'Trò Chơi' }
     ];
 
     const RANDOM_TYPE_DEFS = [
@@ -980,12 +1118,16 @@
       }
     }
 
-    function addStars(amount, toastMessage) {
+    function addStars(amount, toastMessage, isQuestReward = false) {
       state.stars += amount;
       document.getElementById('starCountDisplay').textContent = String(state.stars);
       saveProgress();
+      if (!isQuestReward && amount > 0) {
+        recordDailyQuest('exercise', 1);
+      }
       if (toastMessage) {
-        showToast(toastMessage, '⭐');
+        const buddyIcon = (typeof getActiveBuddyEmoji === 'function') ? getActiveBuddyEmoji() : '⭐';
+        showToast(toastMessage, buddyIcon);
       }
     }
 
@@ -1048,6 +1190,30 @@
           gain.connect(ctx.destination);
           osc.start(now);
           osc.stop(now + 0.24);
+        } else if (type === 'sparkle') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, now);
+          osc.frequency.exponentialRampToValueAtTime(1320, now + 0.11);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.13);
+        } else if (type === 'pop') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(980, now + 0.08);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.1);
         } else if (type === 'fanfare') {
           [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
             const osc = ctx.createOscillator();
@@ -1217,7 +1383,8 @@
         odd: 'border-indigo-500 bg-indigo-500/15 text-indigo-800 dark:text-indigo-200',
         wordplay: 'border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-200',
         trace: 'border-sky-500 bg-sky-500/15 text-sky-800 dark:text-sky-200',
-        worksheet: 'border-orange-500 bg-gradient-to-br from-orange-500/20 to-amber-500/15 text-orange-800 dark:text-orange-200'
+        worksheet: 'border-orange-500 bg-gradient-to-br from-orange-500/20 to-amber-500/15 text-orange-800 dark:text-orange-200',
+        games: 'border-pink-500 bg-gradient-to-br from-pink-500/20 to-rose-500/15 text-pink-800 dark:text-pink-200'
       };
 
       document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -1230,10 +1397,15 @@
         activeBtn.className = `tab-btn btn-3d ${tabId === 'random' ? 'relative ' : ''}p-2.5 sm:p-3 rounded-2xl font-extrabold text-xs sm:text-sm flex flex-col items-center justify-center gap-1 border-2 ${activeStyles[tabId]}`;
       }
 
+      if (tabId !== 'games') {
+        stopBalloonLoop();
+      }
       if (tabId === 'trace') {
         setTimeout(() => resizeTracingCanvas(), 40);
       } else if (tabId === 'worksheet') {
         setTimeout(() => redrawAllWsMatchLines(), 40);
+      } else if (tabId === 'games') {
+        renderGamesStage();
       }
     }
 
@@ -1267,6 +1439,7 @@
       renderTraceSelector();
       selectTraceLetter(0, false);
       initWorksheet(false);
+      if (state.activeTab === 'games') renderGamesStage();
 
       showToast(lang === 'en' ? '🇬🇧 Bảng chữ cái Tiếng Anh (26 chữ)' : '🇻🇳 Bảng chữ cái Tiếng Việt (29 chữ)', '📚');
     }
@@ -1520,7 +1693,7 @@
     // --- Dạng 2: Đố vui âm đầu ---
     function buildRndPhonics(stage) {
       const list = ALPHABET_DATA[state.lang];
-      const q = list[Math.floor(Math.random() * list.length)];
+      const q = pickSmartLetter(list, state.lang);
       const others = shuffleArray(list.filter(it => it.upper !== q.upper)).slice(0, 3);
       const options = shuffleArray([q, ...others]);
 
@@ -1558,6 +1731,7 @@
           onClick: () => {
             if (state.rndLocked) return;
             if (opt.upper === q.upper) {
+              recordLetterOutcome(state.lang, q.upper, true);
               playSoundEffect('correct');
               speakText(q.speechWord, state.lang);
               btn.className = 'btn-3d py-4 rounded-2xl bg-emerald-500/20 border-2 border-emerald-500 text-2xl font-black text-emerald-700 dark:text-emerald-200 scale-105';
@@ -1565,6 +1739,7 @@
               wordDisplay.appendChild(el('span', { className: 'text-emerald-600 dark:text-emerald-300', textContent: q.word }));
               handleRandomSuccess(2, 'Đúng âm đầu rồi! +2 sao ⭐');
             } else {
+              recordLetterOutcome(state.lang, q.upper, false);
               btn.disabled = true;
               btn.classList.add('animate-shake', 'border-rose-500', 'bg-rose-500/20', 'opacity-50');
               handleRandomMistake('Chưa phải chữ này rồi, bé nghe lại nhé!');
@@ -2037,6 +2212,7 @@
             state.selectedChartIdx = idx;
             const firstTime = !learnedSet.has(item.upper);
             learnedSet.add(item.upper);
+            recordDailyQuest('chart', 1);
             if (firstTime) {
               addStars(1, `Bé đã khám phá chữ ${item.upper}! +1 sao ⭐`);
             } else {
@@ -2159,7 +2335,7 @@
       state.quizLocked = false;
 
       const list = ALPHABET_DATA[state.lang];
-      const q = list[Math.floor(Math.random() * list.length)];
+      const q = pickSmartLetter(list, state.lang);
       state.quizCurrent = q;
 
       document.getElementById('quizScoreTag').textContent = `Câu ${state.quizQuestionNum} / 10`;
@@ -2183,6 +2359,7 @@
             if (state.quizLocked) return;
             if (opt.upper === q.upper) {
               state.quizLocked = true;
+              recordLetterOutcome(state.lang, q.upper, true);
               playSoundEffect('correct');
               speakText(q.speechWord, state.lang);
               btn.className = 'btn-3d py-4 rounded-2xl bg-emerald-500/20 border-2 border-emerald-500 text-2xl font-black text-emerald-700 dark:text-emerald-200 scale-105';
@@ -2200,6 +2377,7 @@
                 scheduleRound('quiz', () => startQuizRound(false), 1100);
               }
             } else {
+              recordLetterOutcome(state.lang, q.upper, false);
               playSoundEffect('wrong');
               btn.disabled = true;
               btn.classList.add('animate-shake', 'border-rose-500', 'bg-rose-500/20', 'opacity-50');
@@ -2597,13 +2775,245 @@
     }
 
     // =========================================================================
-    // 14. TAB 9: BÉ TẬP VIẾT (HTML5 CANVAS CẢM ỨNG + Ô LY 5 ĐƯỜNG)
+    // 14. TAB 9: BÉ TẬP VIẾT (CANVAS CẢM ỨNG + SAO DẪN ĐƯỜNG + LẤP LÁNH)
     // =========================================================================
     function getBrushColors() {
       return ['#0284c7', '#e11d48', '#16a34a', '#d97706', '#7c3aed', state.theme === 'dark' ? '#f8fafc' : '#0f172a'];
     }
     let traceStrokes = [];
     let currentStroke = null;
+    let traceGuideEnabled = true;
+    let traceCheckpoints = []; // { x, y, collected }[]
+    let traceMaskCanvas = null;
+    let traceMaskData = null;
+    let traceMaskW = 0;
+    let traceMaskH = 0;
+    let traceMaskKey = '';
+    let traceSparkles = [];
+    let traceSparkleRafId = null;
+    let traceAutoCompleted = false;
+
+    function getTraceSampleText() {
+      const item = ALPHABET_DATA[state.lang][state.traceIndex] || ALPHABET_DATA[state.lang][0];
+      if (state.traceMode === 'upper') return item.upper;
+      if (state.traceMode === 'lower') return item.lower;
+      return `${item.upper}  ${item.lower}`;
+    }
+
+    function updateTraceProgressUI() {
+      const total = traceCheckpoints.length;
+      const done = traceCheckpoints.filter(cp => cp.collected).length;
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+      const txtEl = document.getElementById('traceProgressText');
+      const barEl = document.getElementById('traceProgressBar');
+      if (txtEl) txtEl.textContent = `⭐ ${pct}% (${done} / ${total} sao)`;
+      if (barEl) barEl.style.width = `${pct}%`;
+    }
+
+    function rebuildTraceGuideMask(w, h, forceReset = false) {
+      const sampleText = getTraceSampleText();
+      const key = `${state.lang}|${state.traceIndex}|${state.traceMode}|${w}|${h}`;
+      if (!forceReset && traceMaskKey === key && traceMaskData) return;
+
+      traceMaskKey = key;
+      traceMaskW = w;
+      traceMaskH = h;
+      traceAutoCompleted = false;
+
+      if (!traceMaskCanvas) traceMaskCanvas = document.createElement('canvas');
+      traceMaskCanvas.width = w;
+      traceMaskCanvas.height = h;
+      const mctx = traceMaskCanvas.getContext('2d', { willReadFrequently: true });
+      mctx.clearRect(0, 0, w, h);
+
+      const fontSize = Math.min(w * 0.34, h * 0.62);
+      mctx.font = `900 ${fontSize}px 'Nunito', 'Quicksand', sans-serif`;
+      mctx.textAlign = 'center';
+      mctx.textBaseline = 'middle';
+      mctx.fillStyle = '#000000';
+      mctx.fillText(sampleText, w / 2, h * 0.52);
+
+      try {
+        traceMaskData = mctx.getImageData(0, 0, w, h).data;
+      } catch (e) {
+        traceMaskData = null;
+        traceCheckpoints = [];
+        updateTraceProgressUI();
+        return;
+      }
+
+      // Trích xuất các điểm sao dẫn đường phân bố đều trên nét chữ
+      const step = Math.max(8, Math.round(fontSize * 0.065));
+      const candidates = [];
+      for (let y = step; y < h - step; y += step) {
+        for (let x = step; x < w - step; x += step) {
+          const alpha = traceMaskData[(y * w + x) * 4 + 3];
+          if (alpha > 140) {
+            candidates.push({ x, y });
+          }
+        }
+      }
+
+      // Sắp xếp tự nhiên: chữ bên trái trước (nếu chế độ Hoa & Thường), trong mỗi chữ từ trên xuống dưới
+      const midX = w / 2;
+      const splitBoth = state.traceMode === 'both';
+      candidates.sort((a, b) => {
+        if (splitBoth) {
+          const aRight = a.x >= midX ? 1 : 0;
+          const bRight = b.x >= midX ? 1 : 0;
+          if (aRight !== bRight) return aRight - bRight;
+        }
+        const rowDiff = Math.floor(a.y / (step * 2)) - Math.floor(b.y / (step * 2));
+        if (rowDiff !== 0) return rowDiff;
+        return a.x - b.x;
+      });
+
+      const minDist = Math.max(28, fontSize * (splitBoth ? 0.25 : 0.23));
+      const minDistSq = minDist * minDist;
+      const selected = [];
+      for (let i = 0; i < candidates.length; i++) {
+        const c = candidates[i];
+        let tooClose = false;
+        for (let j = 0; j < selected.length; j++) {
+          const dx = c.x - selected[j].x;
+          const dy = c.y - selected[j].y;
+          if (dx * dx + dy * dy < minDistSq) {
+            tooClose = true;
+            break;
+          }
+        }
+        if (!tooClose) {
+          selected.push({ x: c.x, y: c.y, collected: false });
+          if (selected.length >= (splitBoth ? 16 : 11)) break;
+        }
+      }
+
+      traceCheckpoints = selected;
+      recomputeTraceCheckpointsFromStrokes();
+      updateTraceProgressUI();
+    }
+
+    function isPointOnLetter(x, y) {
+      if (!traceMaskData || !traceMaskW || !traceMaskH) return false;
+      const ix = Math.round(x);
+      const iy = Math.round(y);
+      const r = 10;
+      const offsets = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]];
+      for (let i = 0; i < offsets.length; i++) {
+        const px = ix + offsets[i][0];
+        const py = iy + offsets[i][1];
+        if (px >= 0 && px < traceMaskW && py >= 0 && py < traceMaskH) {
+          if (traceMaskData[(py * traceMaskW + px) * 4 + 3] > 80) return true;
+        }
+      }
+      return false;
+    }
+
+    function spawnTraceSparkles(x, y, count = 3, big = false) {
+      const colors = ['#fbbf24', '#f59e0b', '#38bdf8', '#f472b6', '#34d399', '#a78bfa'];
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = (big ? 1.4 : 0.6) + Math.random() * (big ? 2.4 : 1.4);
+        traceSparkles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 0.5,
+          size: (big ? 5 : 3) + Math.random() * (big ? 5 : 3),
+          color: colors[Math.floor(Math.random() * colors.length)],
+          life: 1
+        });
+      }
+      if (!traceSparkleRafId) {
+        const tickSparkles = () => {
+          traceSparkles.forEach(p => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.life -= 0.045;
+          });
+          traceSparkles = traceSparkles.filter(p => p.life > 0);
+          drawTracingGuides();
+          if (traceSparkles.length > 0 && state.activeTab === 'trace') {
+            traceSparkleRafId = requestAnimationFrame(tickSparkles);
+          } else {
+            traceSparkleRafId = null;
+          }
+        };
+        traceSparkleRafId = requestAnimationFrame(tickSparkles);
+      }
+    }
+
+    function recomputeTraceCheckpointsFromStrokes() {
+      const hitR = Math.max(24, state.brushSize * 1.15);
+      const hitRSq = hitR * hitR;
+      traceCheckpoints.forEach(cp => { cp.collected = false; });
+      traceStrokes.forEach(stroke => {
+        stroke.points.forEach(pt => {
+          traceCheckpoints.forEach(cp => {
+            if (cp.collected) return;
+            const dx = pt.x - cp.x;
+            const dy = pt.y - cp.y;
+            if (dx * dx + dy * dy <= hitRSq) cp.collected = true;
+          });
+        });
+      });
+      updateTraceProgressUI();
+    }
+
+    function checkTracePointHit(pt) {
+      if (isPointOnLetter(pt.x, pt.y) && Math.random() < 0.45) {
+        spawnTraceSparkles(pt.x, pt.y, 2, false);
+      }
+
+      if (!traceGuideEnabled || traceCheckpoints.length === 0) return;
+
+      const hitR = Math.max(24, state.brushSize * 1.15);
+      const hitRSq = hitR * hitR;
+      let hitNew = false;
+
+      traceCheckpoints.forEach(cp => {
+        if (cp.collected) return;
+        const dx = pt.x - cp.x;
+        const dy = pt.y - cp.y;
+        if (dx * dx + dy * dy <= hitRSq) {
+          cp.collected = true;
+          hitNew = true;
+          spawnTraceSparkles(cp.x, cp.y, 7, true);
+        }
+      });
+
+      if (hitNew) {
+        playSoundEffect('sparkle');
+        updateTraceProgressUI();
+
+        const doneCount = traceCheckpoints.filter(cp => cp.collected).length;
+        const ratio = doneCount / traceCheckpoints.length;
+        if (!traceAutoCompleted && ratio >= 0.85) {
+          traceAutoCompleted = true;
+          traceCheckpoints.forEach(cp => { cp.collected = true; });
+          updateTraceProgressUI();
+          playSoundEffect('fanfare');
+          triggerConfetti();
+          const item = ALPHABET_DATA[state.lang][state.traceIndex];
+          recordDailyQuest('trace', 1);
+          addStars(2, `Tuyệt vời! Bé đã tô xong chữ ${item.upper}/${item.lower} (+2 sao) ⭐`);
+          speakText(item.speechWord, state.lang);
+        }
+      }
+    }
+
+    function drawStarShape(ctx, cx, cy, outerR, innerR) {
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 === 0 ? outerR : innerR;
+        const angle = (Math.PI / 5) * i - Math.PI / 2;
+        const x = cx + Math.cos(angle) * r;
+        const y = cy + Math.sin(angle) * r;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+    }
 
     function renderTracePalette() {
       const box = document.getElementById('brushColorPalette');
@@ -2659,6 +3069,8 @@
       const list = ALPHABET_DATA[state.lang];
       state.traceIndex = (idx + list.length) % list.length;
       traceStrokes = [];
+      traceMaskKey = '';
+      traceAutoCompleted = false;
       const item = list[state.traceIndex];
       const emojiEl = document.getElementById('traceInfoEmoji');
       if (emojiEl) {
@@ -2697,6 +3109,8 @@
       const h = wrapper.clientHeight;
       if (!w || !h) return;
 
+      rebuildTraceGuideMask(w, h, false);
+
       const dpr = window.devicePixelRatio || 1;
       if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
         canvas.width = Math.floor(w * dpr);
@@ -2729,11 +3143,7 @@
       ctx.setLineDash([]);
 
       // Vẽ chữ mẫu nét đứt
-      const item = ALPHABET_DATA[state.lang][state.traceIndex] || ALPHABET_DATA[state.lang][0];
-      let sampleText = `${item.upper}  ${item.lower}`;
-      if (state.traceMode === 'upper') sampleText = item.upper;
-      else if (state.traceMode === 'lower') sampleText = item.lower;
-
+      const sampleText = getTraceSampleText();
       const fontSize = Math.min(w * 0.34, h * 0.62);
       ctx.save();
       ctx.font = `900 ${fontSize}px 'Nunito', 'Quicksand', sans-serif`;
@@ -2773,6 +3183,88 @@
         ctx.stroke();
         ctx.restore();
       });
+
+      // Vẽ hệ thống Sao Dẫn Đường (Guided Star Path)
+      if (traceGuideEnabled && traceCheckpoints.length > 0) {
+        const nextIdx = traceCheckpoints.findIndex(cp => !cp.collected);
+
+        // Vẽ mũi tên hướng từ ngôi sao tiếp theo sang ngôi sao kế tiếp
+        if (nextIdx !== -1 && nextIdx + 1 < traceCheckpoints.length) {
+          const cur = traceCheckpoints[nextIdx];
+          const nxt = traceCheckpoints[nextIdx + 1];
+          const dist = Math.hypot(nxt.x - cur.x, nxt.y - cur.y);
+          if (dist > 18 && dist < fontSize * 0.65) {
+            const angle = Math.atan2(nxt.y - cur.y, nxt.x - cur.x);
+            const sx = cur.x + Math.cos(angle) * 16;
+            const sy = cur.y + Math.sin(angle) * 16;
+            const ex = nxt.x - Math.cos(angle) * 14;
+            const ey = nxt.y - Math.sin(angle) * 14;
+            ctx.save();
+            ctx.strokeStyle = 'rgba(245, 158, 11, 0.85)';
+            ctx.fillStyle = 'rgba(245, 158, 11, 0.9)';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([5, 4]);
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(ex, ey);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.moveTo(ex, ey);
+            ctx.lineTo(ex - 9 * Math.cos(angle - 0.5), ey - 9 * Math.sin(angle - 0.5));
+            ctx.lineTo(ex - 9 * Math.cos(angle + 0.5), ey - 9 * Math.sin(angle + 0.5));
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        traceCheckpoints.forEach((cp, idx) => {
+          ctx.save();
+          if (cp.collected) {
+            drawStarShape(ctx, cp.x, cp.y, 10, 4.8);
+            ctx.fillStyle = '#fbbf24';
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.6;
+            ctx.fill();
+            ctx.stroke();
+          } else if (idx === nextIdx) {
+            // Vòng hào quang nổi bật cho ngôi sao mục tiêu tiếp theo
+            ctx.beginPath();
+            ctx.arc(cp.x, cp.y, 17, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.24)';
+            ctx.fill();
+            ctx.strokeStyle = '#10b981';
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+
+            drawStarShape(ctx, cp.x, cp.y, 12, 5.5);
+            ctx.fillStyle = '#10b981';
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.fill();
+            ctx.stroke();
+          } else {
+            drawStarShape(ctx, cp.x, cp.y, 8, 3.8);
+            ctx.fillStyle = isDark ? 'rgba(251, 191, 36, 0.35)' : 'rgba(245, 158, 11, 0.32)';
+            ctx.strokeStyle = isDark ? 'rgba(251, 191, 36, 0.7)' : 'rgba(217, 119, 6, 0.65)';
+            ctx.lineWidth = 1.4;
+            ctx.fill();
+            ctx.stroke();
+          }
+          ctx.restore();
+        });
+      }
+
+      // Vẽ hạt lấp lánh (Sparkles)
+      traceSparkles.forEach(p => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        drawStarShape(ctx, p.x, p.y, p.size, p.size * 0.45);
+        ctx.fillStyle = p.color;
+        ctx.fill();
+        ctx.restore();
+      });
     }
 
     function setupTracingEvents() {
@@ -2793,6 +3285,7 @@
         const pt = getPos(e);
         currentStroke = { color: state.brushColor, size: state.brushSize, points: [pt, pt] };
         traceStrokes.push(currentStroke);
+        checkTracePointHit(pt);
         drawTracingGuides();
       };
 
@@ -2805,6 +3298,7 @@
         const dy = pt.y - last.y;
         if (dx * dx + dy * dy >= 4) {
           currentStroke.points.push(pt);
+          checkTracePointHit(pt);
           drawTracingGuides();
         }
       };
@@ -2858,9 +3352,15 @@
       });
     }
 
-    function buildWorksheetData(lang) {
+    function buildWorksheetData(lang, focusUppers = null) {
       const list = ALPHABET_DATA[lang];
       const groups = CONFUSING_GROUPS[lang];
+      const pickWithFocus = (pool, count) => {
+        if (!focusUppers || focusUppers.length === 0) return shuffleArray(pool).slice(0, count);
+        const preferred = pool.filter(it => focusUppers.includes(it.upper));
+        const rest = shuffleArray(pool.filter(it => !focusUppers.includes(it.upper)));
+        return [...shuffleArray(preferred), ...rest].slice(0, count);
+      };
 
       // Bài 1: 3 hàng đếm chữ dễ nhầm
       const chosenGroups = shuffleArray(groups).slice(0, 3);
@@ -2882,7 +3382,7 @@
       });
 
       // Bài 2: Nối 5 chữ cái với 5 từ vựng
-      const b2Pick = shuffleArray(list).slice(0, 5).sort((a, b) => list.indexOf(a) - list.indexOf(b));
+      const b2Pick = pickWithFocus(list, 5).sort((a, b) => list.indexOf(a) - list.indexOf(b));
       let b2Right = shuffleArray(b2Pick);
       if (b2Right.every((it, i) => it.upper === b2Pick[i].upper)) {
         b2Right = [...b2Pick].reverse();
@@ -2907,7 +3407,7 @@
         if (lang === 'en') return true;
         return it.word.split(' ').some(w => w.length > 1 && baseViLetter(w[0]) === it.upper);
       });
-      const b4Items = shuffleArray(b4Candidates).slice(0, 4).map(it => {
+      const b4Items = pickWithFocus(b4Candidates, 4).map(it => {
         if (lang === 'en') {
           return {
             item: it,
@@ -2937,7 +3437,7 @@
       );
 
       // Bài 6: 4 hàng khoanh tròn từ bắt đầu bằng chữ in hoa
-      const b6Targets = shuffleArray(b4Candidates).slice(0, 4).sort((a, b) => list.indexOf(a) - list.indexOf(b));
+      const b6Targets = pickWithFocus(b4Candidates, 4).sort((a, b) => list.indexOf(a) - list.indexOf(b));
       const b6Rows = b6Targets.map(target => {
         const others = shuffleArray(list.filter(it => it.upper !== target.upper)).slice(0, 3);
         return { target, options: shuffleArray([target, ...others]) };
@@ -2969,15 +3469,15 @@
       });
 
       // Bài 9: 4 cặp chữ tập viết Hoa & Thường
-      const b9Items = shuffleArray(list).slice(0, 4).sort((a, b) => list.indexOf(a) - list.indexOf(b));
+      const b9Items = pickWithFocus(list, 4).sort((a, b) => list.indexOf(a) - list.indexOf(b));
 
       return { b1Rows, b2Pick, b2Right, b3Rows, b4Items, blankIndices, b6Rows, b7Left, b7Right, b8Words, b9Items };
     }
 
-    function initWorksheet(incrementSheet = false) {
+    function initWorksheet(incrementSheet = false, focusUppers = null) {
       if (incrementSheet) wsState.sheetNo++;
       wsState.graded = false;
-      wsState.data = buildWorksheetData(state.lang);
+      wsState.data = buildWorksheetData(state.lang, focusUppers);
       wsState.b1 = wsState.data.b1Rows.map(() => '');
       wsState.b2 = {};
       wsState.b2SelLeft = null;
@@ -3658,10 +4158,1238 @@
     }
 
     // =========================================================================
-    // 16. KHỞI TẠO SỰ KIỆN & CHẠY ỨNG DỤNG SAU WINDOW.ONLOAD
+    // 16. TAB 11: TRÒ CHƠI PHẢN XẠ & TRÍ NHỚ (BẮN BÓNG, LẬT THẺ, NGHE CHỌN)
+    // =========================================================================
+    const gameState = {
+      mode: 'balloon', // 'balloon' | 'memory' | 'listen'
+      balloonRafId: null,
+      balloonCase: 'mixed', // 'upper' | 'lower' | 'mixed'
+      balloonAudioOnly: false,
+      memType: 'case', // 'case' (Hoa-Thường) | 'emoji' (Chữ-Hình)
+      listenType: 'letter' // 'letter' | 'word'
+    };
+
+    function stopBalloonLoop() {
+      if (gameState.balloonRafId) {
+        cancelAnimationFrame(gameState.balloonRafId);
+        gameState.balloonRafId = null;
+      }
+      clearRoundTimer('games');
+    }
+
+    function setGameMode(mode) {
+      gameState.mode = mode;
+      playSoundEffect('click');
+      document.querySelectorAll('.game-mode-btn').forEach(btn => {
+        const active = btn.dataset.gamemode === mode;
+        btn.className = active
+          ? 'game-mode-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow transition-all'
+          : 'game-mode-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black text-slate-600 dark:text-slate-300 transition-all';
+      });
+      renderGamesStage();
+    }
+
+    function renderGamesStage() {
+      stopBalloonLoop();
+      const stage = document.getElementById('gamesStage');
+      if (!stage) return;
+      clearNode(stage);
+
+      if (gameState.mode === 'balloon') renderBalloonGame(stage);
+      else if (gameState.mode === 'memory') renderMemoryGame(stage);
+      else renderListeningGame(stage);
+    }
+
+    // --- MINI-GAME 1: BẮN BÓNG CHỮ CÁI (BALLOON POP) ---
+    function renderBalloonGame(stage) {
+      const list = ALPHABET_DATA[state.lang];
+      const BALLOON_COLORS = [
+        'from-rose-400 to-pink-600 border-rose-300',
+        'from-sky-400 to-blue-600 border-sky-300',
+        'from-amber-400 to-orange-500 border-amber-200',
+        'from-emerald-400 to-teal-600 border-emerald-300',
+        'from-violet-400 to-purple-600 border-violet-300',
+        'from-fuchsia-400 to-pink-600 border-fuchsia-300'
+      ];
+
+      const GOAL = 8;
+      let poppedCount = 0;
+      let targetItem = pickSmartLetter(list, state.lang);
+      let balloons = [];
+      let lastTime = performance.now();
+      let finished = false;
+
+      const targetBadge = el('span', { className: 'px-3.5 py-1 rounded-2xl bg-pink-500/20 border-2 border-pink-400 text-pink-700 dark:text-pink-200 text-xl sm:text-2xl font-black' });
+      const progressText = el('span', { className: 'px-3 py-1 rounded-xl bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 text-xs sm:text-sm font-black', textContent: `🎈 0 / ${GOAL}` });
+
+      const speakTarget = () => {
+        const prefix = state.lang === 'vi' ? 'Tìm chữ ' : 'Find letter ';
+        speakText(prefix + targetItem.speechLetter, state.lang);
+      };
+
+      const updateTargetBadge = () => {
+        targetBadge.textContent = gameState.balloonAudioOnly
+          ? '🎧 Nghe âm'
+          : `${targetItem.upper} / ${targetItem.lower}`;
+      };
+
+      const toggleAudioBtn = el('button', {
+        type: 'button',
+        className: `px-2.5 py-1.5 rounded-xl text-xs font-black border transition-all ${
+          gameState.balloonAudioOnly
+            ? 'bg-purple-500 text-white border-purple-600'
+            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-600'
+        }`,
+        textContent: gameState.balloonAudioOnly ? '🎧 Chế độ chỉ nghe' : '👀 Có hiện chữ',
+        onClick: () => {
+          gameState.balloonAudioOnly = !gameState.balloonAudioOnly;
+          playSoundEffect('click');
+          toggleAudioBtn.textContent = gameState.balloonAudioOnly ? '🎧 Chế độ chỉ nghe' : '👀 Có hiện chữ';
+          toggleAudioBtn.className = `px-2.5 py-1.5 rounded-xl text-xs font-black border transition-all ${
+            gameState.balloonAudioOnly
+              ? 'bg-purple-500 text-white border-purple-600'
+              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-600'
+          }`;
+          updateTargetBadge();
+          speakTarget();
+        }
+      });
+
+      const topBar = el('div', { className: 'flex flex-wrap items-center justify-between gap-2 mb-3 pb-3 border-b border-slate-200 dark:border-slate-700' }, [
+        el('div', { className: 'flex items-center gap-2 flex-wrap' }, [
+          el('span', { className: 'text-sm font-extrabold text-slate-600 dark:text-slate-300', textContent: 'Bắn bóng chữ:' }),
+          targetBadge,
+          el('button', {
+            type: 'button',
+            className: 'btn-3d w-10 h-10 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-lg font-black',
+            textContent: '🔊',
+            onClick: speakTarget
+          })
+        ]),
+        el('div', { className: 'flex items-center gap-2' }, [
+          toggleAudioBtn,
+          progressText,
+          el('button', {
+            type: 'button',
+            className: 'btn-3d px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-xs font-black',
+            textContent: '🔄 Chơi lại',
+            onClick: () => renderGamesStage()
+          })
+        ])
+      ]);
+
+      const arena = el('div', {
+        className: 'relative w-full h-[330px] sm:h-[370px] rounded-3xl overflow-hidden border-2 border-sky-200 dark:border-slate-700 bg-gradient-to-b from-sky-200 via-sky-100 to-emerald-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 select-none'
+      }, [
+        el('div', { className: 'absolute top-4 left-8 text-4xl opacity-45 pointer-events-none', textContent: '☁️' }),
+        el('div', { className: 'absolute top-10 right-12 text-5xl opacity-35 pointer-events-none', textContent: '☁️' }),
+        el('div', { className: 'absolute bottom-2 inset-x-0 text-center text-xs font-bold text-slate-500/70 dark:text-slate-400/60 pointer-events-none', textContent: 'Chạm vào quả bóng có chữ cái đúng trước khi bay mất nhé!' })
+      ]);
+
+      stage.appendChild(topBar);
+      stage.appendChild(arena);
+      updateTargetBadge();
+
+      const pickCharDisplay = item => {
+        if (gameState.balloonCase === 'upper') return item.upper;
+        if (gameState.balloonCase === 'lower') return item.lower;
+        return Math.random() < 0.5 ? item.upper : item.lower;
+      };
+
+      const spawnBalloon = (forceTarget = false, startY = null) => {
+        const w = arena.clientWidth || 600;
+        const h = arena.clientHeight || 350;
+        const hasTargetOnScreen = balloons.some(b => !b.popped && b.item.upper === targetItem.upper);
+        const isTarget = forceTarget || (!hasTargetOnScreen && Math.random() < 0.7) || Math.random() < 0.36;
+        const item = isTarget
+          ? targetItem
+          : list.filter(it => it.upper !== targetItem.upper)[Math.floor(Math.random() * (list.length - 1))];
+
+        const size = 70;
+        const baseX = 16 + Math.random() * Math.max(40, w - size - 32);
+        const y = startY !== null ? startY : h + 15 + Math.random() * 60;
+        const colorCls = BALLOON_COLORS[Math.floor(Math.random() * BALLOON_COLORS.length)];
+
+        const node = el('button', {
+          type: 'button',
+          className: `absolute w-[68px] h-[80px] sm:w-[74px] sm:h-[88px] rounded-[50%_50%_50%_50%/45%_45%_55%_55%] bg-gradient-to-b ${colorCls} border-2 text-white font-black text-2xl sm:text-3xl shadow-lg flex items-center justify-center cursor-pointer active:scale-95`,
+          style: { left: `${baseX}px`, top: `${y}px` }
+        }, [
+          el('span', { className: 'drop-shadow', textContent: pickCharDisplay(item) }),
+          el('span', { className: 'absolute -bottom-3 w-0.5 h-4 bg-slate-400/70 pointer-events-none' })
+        ]);
+
+        const bObj = {
+          item,
+          node,
+          baseX,
+          y,
+          speed: 42 + Math.random() * 28,
+          phase: Math.random() * Math.PI * 2,
+          amp: 12 + Math.random() * 14,
+          popped: false
+        };
+
+        node.addEventListener('pointerdown', e => {
+          e.preventDefault();
+          if (finished || bObj.popped) return;
+
+          if (bObj.item.upper === targetItem.upper) {
+            bObj.popped = true;
+            recordLetterOutcome(state.lang, targetItem.upper, true);
+            playSoundEffect('pop');
+            node.classList.add('animate-burst');
+            setTimeout(() => { if (node.parentNode) node.parentNode.removeChild(node); }, 280);
+
+            poppedCount++;
+            progressText.textContent = `🎈 ${poppedCount} / ${GOAL}`;
+
+            if (poppedCount >= GOAL) {
+              finished = true;
+              stopBalloonLoop();
+              playSoundEffect('fanfare');
+              triggerConfetti();
+              addStars(4, `Siêu nhanh tay! Bé đã bắn đủ ${GOAL} quả bóng (+4 sao) 🏆`);
+              scheduleRound('games', () => renderBalloonGame(stage), 1700);
+            } else {
+              // Đổi chữ mục tiêu mới
+              const others = list.filter(it => it.upper !== targetItem.upper);
+              targetItem = others[Math.floor(Math.random() * others.length)];
+              updateTargetBadge();
+              speakTarget();
+              spawnBalloon(true);
+            }
+          } else {
+            recordLetterOutcome(state.lang, targetItem.upper, false);
+            playSoundEffect('wrong');
+            node.classList.add('animate-shake');
+            setTimeout(() => node.classList.remove('animate-shake'), 360);
+            showToast(`Đó là chữ ${bObj.item.upper}, bé tìm chữ khác nhé!`, '🎈');
+          }
+        });
+
+        arena.appendChild(node);
+        balloons.push(bObj);
+      };
+
+      // Khởi tạo 6 quả bóng rải đều trên màn hình
+      for (let i = 0; i < 6; i++) {
+        spawnBalloon(i === 0 || i === 3, 180 + i * 42);
+      }
+
+      if (state.hasUserInteracted) {
+        setTimeout(speakTarget, 220);
+      }
+
+      const loop = now => {
+        if (finished || state.activeTab !== 'games' || gameState.mode !== 'balloon') {
+          gameState.balloonRafId = null;
+          return;
+        }
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        balloons.forEach(b => {
+          if (b.popped) return;
+          b.y -= b.speed * dt;
+          b.phase += dt * 2.2;
+          const x = b.baseX + Math.sin(b.phase) * b.amp;
+          b.node.style.top = `${b.y}px`;
+          b.node.style.left = `${x}px`;
+        });
+
+        // Xóa bóng bay ra khỏi đỉnh và tạo bóng mới ở đáy
+        balloons = balloons.filter(b => {
+          if (b.popped) return false;
+          if (b.y < -100) {
+            if (b.node.parentNode) b.node.parentNode.removeChild(b.node);
+            return false;
+          }
+          return true;
+        });
+
+        while (balloons.length < 6) {
+          spawnBalloon(false);
+        }
+
+        gameState.balloonRafId = requestAnimationFrame(loop);
+      };
+
+      gameState.balloonRafId = requestAnimationFrame(loop);
+    }
+
+    // --- MINI-GAME 2: LẬT THẺ TRÍ NHỚ (MEMORY FLIP) ---
+    function renderMemoryGame(stage) {
+      const list = ALPHABET_DATA[state.lang];
+      const picked = shuffleArray(list).slice(0, 6);
+
+      const deck = [];
+      picked.forEach((item, pairId) => {
+        if (gameState.memType === 'case') {
+          deck.push({ pairId, item, display: item.upper, sub: 'HOA', color: 'text-teal-600 dark:text-teal-300', flipped: false, matched: false });
+          deck.push({ pairId, item, display: item.lower, sub: 'thường', color: 'text-amber-600 dark:text-amber-300', flipped: false, matched: false });
+        } else {
+          deck.push({ pairId, item, display: `${item.upper} ${item.lower}`, sub: '', color: 'text-teal-600 dark:text-teal-300', flipped: false, matched: false });
+          deck.push({ pairId, item, display: item.emoji, sub: item.word, color: 'text-4xl', isEmoji: true, flipped: false, matched: false });
+        }
+      });
+      const cards = shuffleArray(deck);
+
+      let firstIdx = null;
+      let locked = false;
+      let moves = 0;
+      let matchedPairs = 0;
+
+      const movesLabel = el('span', { className: 'px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-black', textContent: 'Lượt lật: 0' });
+      const pairLabel = el('span', { className: 'px-3 py-1 rounded-xl bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs font-black', textContent: 'Đã ghép: 0 / 6' });
+
+      const topBar = el('div', { className: 'flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-200 dark:border-slate-700' }, [
+        el('div', { className: 'flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700' }, [
+          el('button', {
+            type: 'button',
+            className: `px-2.5 py-1 rounded-lg text-xs font-black ${gameState.memType === 'case' ? 'bg-pink-500 text-white shadow' : 'text-slate-600 dark:text-slate-300'}`,
+            textContent: '🅰️ Hoa – Thường',
+            onClick: () => { gameState.memType = 'case'; playSoundEffect('click'); renderMemoryGame(stage); }
+          }),
+          el('button', {
+            type: 'button',
+            className: `px-2.5 py-1 rounded-lg text-xs font-black ${gameState.memType === 'emoji' ? 'bg-pink-500 text-white shadow' : 'text-slate-600 dark:text-slate-300'}`,
+            textContent: '🍎 Chữ – Hình',
+            onClick: () => { gameState.memType = 'emoji'; playSoundEffect('click'); renderMemoryGame(stage); }
+          })
+        ]),
+        el('div', { className: 'flex items-center gap-2' }, [
+          movesLabel,
+          pairLabel,
+          el('button', {
+            type: 'button',
+            className: 'btn-3d px-3 py-1.5 rounded-xl bg-amber-100 dark:bg-slate-800 border border-amber-300 dark:border-slate-600 text-xs font-black',
+            textContent: '🔄 Ván mới',
+            onClick: () => { playSoundEffect('click'); renderMemoryGame(stage); }
+          })
+        ])
+      ]);
+
+      const grid = el('div', { className: 'grid grid-cols-3 sm:grid-cols-4 gap-3 max-w-xl mx-auto' });
+      const cardEls = [];
+
+      cards.forEach((c, idx) => {
+        const frontFace = el('div', {
+          className: 'mem-face bg-gradient-to-br from-pink-400 via-rose-400 to-amber-400 border-2 border-white/60 text-white shadow-md'
+        }, [
+          el('span', { className: 'text-3xl sm:text-4xl font-black drop-shadow', textContent: '❓' })
+        ]);
+
+        const backFace = el('div', {
+          className: 'mem-face mem-back bg-amber-50 dark:bg-slate-800 border-2 border-pink-300 dark:border-slate-600 shadow-md p-1.5 text-center'
+        }, [
+          el('div', { className: `${c.isEmoji ? 'text-4xl sm:text-5xl' : 'text-3xl sm:text-4xl font-black'} ${c.color}`, textContent: c.display }),
+          c.sub ? el('div', { className: 'text-[10px] sm:text-xs font-extrabold text-slate-500 dark:text-slate-400 mt-0.5 truncate w-full', textContent: c.sub }) : null
+        ]);
+
+        const cardBtn = el('button', {
+          type: 'button',
+          className: 'mem-card aspect-square w-full focus:outline-none',
+          onClick: () => {
+            if (locked || c.flipped || c.matched) return;
+            c.flipped = true;
+            cardBtn.classList.add('flipped');
+            playSoundEffect('click');
+
+            if (firstIdx === null) {
+              firstIdx = idx;
+              return;
+            }
+
+            moves++;
+            movesLabel.textContent = `Lượt lật: ${moves}`;
+            const prevIdx = firstIdx;
+            const prevCard = cards[prevIdx];
+            firstIdx = null;
+
+            if (prevCard.pairId === c.pairId) {
+              prevCard.matched = true;
+              c.matched = true;
+              matchedPairs++;
+              pairLabel.textContent = `Đã ghép: ${matchedPairs} / 6`;
+              playSoundEffect('correct');
+              speakText(gameState.memType === 'emoji' ? c.item.speechWord : c.item.speechLetter, state.lang);
+
+              [cardEls[prevIdx], cardEls[idx]].forEach(elNode => {
+                const back = elNode.querySelector('.mem-back');
+                if (back) back.className = 'mem-face mem-back bg-emerald-500/20 border-2 border-emerald-500 shadow-md p-1.5 text-center';
+              });
+
+              if (matchedPairs === 6) {
+                playSoundEffect('fanfare');
+                triggerConfetti();
+                addStars(4, `Trí nhớ siêu đỉnh! Hoàn thành trong ${moves} lượt (+4 sao) 🏆`);
+                scheduleRound('games', () => renderMemoryGame(stage), 1800);
+              }
+            } else {
+              locked = true;
+              setTimeout(() => {
+                prevCard.flipped = false;
+                c.flipped = false;
+                cardEls[prevIdx].classList.remove('flipped');
+                cardEls[idx].classList.remove('flipped');
+                locked = false;
+              }, 750);
+            }
+          }
+        }, [
+          el('div', { className: 'mem-card-inner' }, [frontFace, backFace])
+        ]);
+
+        cardEls.push(cardBtn);
+        grid.appendChild(cardBtn);
+      });
+
+      stage.appendChild(topBar);
+      stage.appendChild(grid);
+    }
+
+    // --- MINI-GAME 3: NGHE ÂM CHỌN CHỮ (LISTENING CHALLENGE) ---
+    function renderListeningGame(stage) {
+      const list = ALPHABET_DATA[state.lang];
+      const TOTAL = 8;
+      let qNum = 1;
+      let streak = 0;
+      let locked = false;
+
+      const qTag = el('span', { className: 'px-3 py-1 rounded-xl bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-200 text-xs font-black', textContent: `Câu 1 / ${TOTAL}` });
+      const streakTag = el('span', { className: 'hidden px-2.5 py-1 rounded-xl bg-orange-500/20 text-orange-600 dark:text-orange-300 text-xs font-black' });
+
+      const topBar = el('div', { className: 'flex flex-wrap items-center justify-between gap-2 mb-5 pb-3 border-b border-slate-200 dark:border-slate-700' }, [
+        el('div', { className: 'flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700' }, [
+          el('button', {
+            type: 'button',
+            className: `px-2.5 py-1 rounded-lg text-xs font-black ${gameState.listenType === 'letter' ? 'bg-purple-500 text-white shadow' : 'text-slate-600 dark:text-slate-300'}`,
+            textContent: '🔤 Nghe chữ cái',
+            onClick: () => { gameState.listenType = 'letter'; playSoundEffect('click'); renderListeningGame(stage); }
+          }),
+          el('button', {
+            type: 'button',
+            className: `px-2.5 py-1 rounded-lg text-xs font-black ${gameState.listenType === 'word' ? 'bg-purple-500 text-white shadow' : 'text-slate-600 dark:text-slate-300'}`,
+            textContent: '🍎 Nghe từ vựng',
+            onClick: () => { gameState.listenType = 'word'; playSoundEffect('click'); renderListeningGame(stage); }
+          })
+        ]),
+        el('div', { className: 'flex items-center gap-2' }, [streakTag, qTag])
+      ]);
+
+      const body = el('div', { className: 'text-center' });
+      stage.appendChild(topBar);
+      stage.appendChild(body);
+
+      const nextQuestion = () => {
+        locked = false;
+        clearNode(body);
+        qTag.textContent = `Câu ${qNum} / ${TOTAL}`;
+        if (streak >= 2) {
+          streakTag.classList.remove('hidden');
+          streakTag.textContent = `🔥 Chuỗi: ${streak}`;
+        } else {
+          streakTag.classList.add('hidden');
+        }
+
+        const target = pickSmartLetter(list, state.lang);
+        const others = shuffleArray(list.filter(it => it.upper !== target.upper)).slice(0, 3);
+        const options = shuffleArray([target, ...others]);
+
+        const speakQ = () => {
+          if (gameState.listenType === 'letter') {
+            speakText(target.speechLetter, state.lang);
+          } else {
+            speakText(target.word, state.lang);
+          }
+        };
+
+        const speakerBtn = el('button', {
+          type: 'button',
+          className: 'btn-3d w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-br from-purple-500 via-fuchsia-500 to-pink-500 text-white text-4xl sm:text-5xl shadow-xl flex items-center justify-center mx-auto mb-3 hover:scale-105 transition-transform',
+          textContent: '🔊',
+          onClick: speakQ
+        });
+
+        const optsGrid = el('div', { className: 'grid grid-cols-2 gap-3.5 max-w-md mx-auto mt-5' });
+
+        options.forEach(opt => {
+          const children = gameState.listenType === 'letter'
+            ? [
+                el('span', { className: 'text-3xl sm:text-4xl font-black text-teal-600 dark:text-teal-300', textContent: opt.upper }),
+                el('span', { className: 'text-slate-400 text-lg font-bold', textContent: '/' }),
+                el('span', { className: 'text-3xl sm:text-4xl font-black text-amber-600 dark:text-amber-300', textContent: opt.lower })
+              ]
+            : [
+                el('span', { className: 'text-4xl', textContent: opt.emoji }),
+                el('div', { className: 'text-left' }, [
+                  el('div', { className: 'text-base sm:text-lg font-black text-slate-800 dark:text-white', textContent: opt.word }),
+                  el('div', { className: 'text-xs font-bold text-slate-500 dark:text-slate-400', textContent: opt.meaning })
+                ])
+              ];
+
+          const btn = el('button', {
+            type: 'button',
+            className: 'btn-3d py-4 px-3 rounded-2xl bg-purple-50/70 hover:bg-purple-100 dark:bg-slate-800 dark:hover:bg-slate-700 border-2 border-purple-200 dark:border-slate-600 flex items-center justify-center gap-2 transition-all',
+            onClick: () => {
+              if (locked) return;
+              if (opt.upper === target.upper) {
+                locked = true;
+                streak++;
+                recordLetterOutcome(state.lang, target.upper, true);
+                playSoundEffect('correct');
+                btn.className = 'btn-3d py-4 px-3 rounded-2xl bg-emerald-500/20 border-2 border-emerald-500 flex items-center justify-center gap-2 scale-105';
+                if (qNum >= TOTAL) {
+                  playSoundEffect('fanfare');
+                  triggerConfetti();
+                  addStars(4, `Tai nghe siêu thính! Hoàn thành ${TOTAL} câu (+4 sao) 🏆`);
+                  scheduleRound('games', () => renderListeningGame(stage), 1500);
+                } else {
+                  addStars(1, 'Nghe chuẩn quá! +1 sao ⭐');
+                  qNum++;
+                  scheduleRound('games', nextQuestion, 1000);
+                }
+              } else {
+                streak = 0;
+                recordLetterOutcome(state.lang, target.upper, false);
+                streakTag.classList.add('hidden');
+                playSoundEffect('wrong');
+                btn.disabled = true;
+                btn.classList.add('animate-shake', 'border-rose-500', 'bg-rose-500/20', 'opacity-50');
+                showToast('Bé bấm vào loa nghe lại kỹ hơn nhé!', '👂');
+              }
+            }
+          }, children);
+          optsGrid.appendChild(btn);
+        });
+
+        body.appendChild(el('p', {
+          className: 'text-sm sm:text-base font-bold text-slate-600 dark:text-slate-300 mb-4',
+          textContent: gameState.listenType === 'letter'
+            ? 'Bé hãy lắng nghe thật kỹ và chọn đúng chữ cái vừa nghe:'
+            : 'Bé hãy lắng nghe thật kỹ và chọn đúng từ vựng vừa nghe:'
+        }));
+        body.appendChild(speakerBtn);
+        body.appendChild(el('div', { className: 'text-xs font-extrabold text-purple-600 dark:text-purple-300', textContent: 'Bấm vào loa để nghe lại' }));
+        body.appendChild(optsGrid);
+
+        if (state.hasUserInteracted) {
+          setTimeout(speakQ, 220);
+        }
+      };
+
+      nextQuestion();
+    }
+
+    // =========================================================================
+    // 17. HỆ THỐNG ĐỘNG LỰC: NHIỆM VỤ HẰNG NGÀY, BẠN ĐỒNG HÀNH & SỔ STICKER
+    // =========================================================================
+    const DAILY_QUEST_DEFS = [
+      { id: 'chart', icon: '🔤', title: 'Khám phá 3 chữ cái ở Bảng Chữ', goal: 3, reward: 5, tab: 'chart' },
+      { id: 'exercise', icon: '🎲', title: 'Hoàn thành 5 bài tập hoặc trò chơi', goal: 5, reward: 8, tab: 'random' },
+      { id: 'trace', icon: '✍️', title: 'Tập viết xong 2 chữ cái', goal: 2, reward: 6, tab: 'trace' }
+    ];
+
+    const BUDDY_CATALOG = [
+      { id: 'bear', emoji: '🐻', name: 'Gấu Bông', cost: 0 },
+      { id: 'cat', emoji: '🐱', name: 'Mèo Mướp', cost: 15 },
+      { id: 'rabbit', emoji: '🐰', name: 'Thỏ Trắng', cost: 20 },
+      { id: 'panda', emoji: '🐼', name: 'Gấu Trúc', cost: 25 },
+      { id: 'unicorn', emoji: '🦄', name: 'Kỳ Lân', cost: 40 },
+      { id: 'dino', emoji: '🦖', name: 'Khủng Long', cost: 50 }
+    ];
+
+    const ACCESSORY_CATALOG = [
+      { id: 'none', emoji: '', name: 'Không đội', cost: 0 },
+      { id: 'bow', emoji: '🎀', name: 'Nơ Xinh', cost: 10 },
+      { id: 'glasses', emoji: '🕶️', name: 'Kính Râm', cost: 15 },
+      { id: 'hat', emoji: '🎩', name: 'Mũ Ảo Thuật', cost: 20 },
+      { id: 'crown', emoji: '👑', name: 'Vương Miện', cost: 30 }
+    ];
+
+    const STICKER_CATALOG = [
+      { id: 's_rocket', emoji: '🚀', name: 'Tên Lửa', cost: 8 },
+      { id: 's_rainbow', emoji: '🌈', name: 'Cầu Vồng', cost: 8 },
+      { id: 's_lion', emoji: '🦁', name: 'Sư Tử Dũng Cảm', cost: 10 },
+      { id: 's_butterfly', emoji: '🦋', name: 'Bướm Xinh', cost: 10 },
+      { id: 's_icecream', emoji: '🍦', name: 'Kem Ngọt', cost: 12 },
+      { id: 's_whale', emoji: '🐋', name: 'Cá Voi Xanh', cost: 12 },
+      { id: 's_cake', emoji: '🎂', name: 'Bánh Sinh Nhật', cost: 15 },
+      { id: 's_star', emoji: '🌟', name: 'Ngôi Sao Siêu Đẳng', cost: 15 },
+      { id: 's_owl', emoji: '🦉', name: 'Cú Mèo Thông Thái', cost: 18 },
+      { id: 's_castle', emoji: '🏰', name: 'Lâu Đài Cổ Tích', cost: 20 },
+      { id: 's_astronaut', emoji: '🧑‍🚀', name: 'Phi Hành Gia', cost: 25 },
+      { id: 's_trophy', emoji: '🏆', name: 'Cúp Vô Địch Lớp 1', cost: 30 }
+    ];
+
+    const rewardState = {
+      activeTab: 'quests', // 'quests' | 'buddy' | 'stickers'
+      dailyDate: '',
+      dailyCounts: { chart: 0, exercise: 0, trace: 0 },
+      dailyClaimed: { chart: false, exercise: false, trace: false, chest: false },
+      unlockedBuddies: new Set(['bear']),
+      activeBuddy: 'bear',
+      unlockedAcc: new Set(['none']),
+      activeAcc: 'none',
+      unlockedStickers: new Set()
+    };
+
+    function getTodayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getActiveBuddyEmoji() {
+      const b = BUDDY_CATALOG.find(x => x.id === rewardState.activeBuddy) || BUDDY_CATALOG[0];
+      return b.emoji;
+    }
+
+    function loadRewardData() {
+      const today = getTodayKey();
+      rewardState.dailyDate = today;
+      try {
+        const raw = JSON.parse(localStorage.getItem('bv_rewards_v1') || 'null');
+        if (raw && typeof raw === 'object') {
+          if (Array.isArray(raw.unlockedBuddies)) rewardState.unlockedBuddies = new Set(['bear', ...raw.unlockedBuddies]);
+          if (raw.activeBuddy && rewardState.unlockedBuddies.has(raw.activeBuddy)) rewardState.activeBuddy = raw.activeBuddy;
+          if (Array.isArray(raw.unlockedAcc)) rewardState.unlockedAcc = new Set(['none', ...raw.unlockedAcc]);
+          if (raw.activeAcc && rewardState.unlockedAcc.has(raw.activeAcc)) rewardState.activeAcc = raw.activeAcc;
+          if (Array.isArray(raw.unlockedStickers)) rewardState.unlockedStickers = new Set(raw.unlockedStickers);
+
+          if (raw.dailyDate === today && raw.dailyCounts && raw.dailyClaimed) {
+            rewardState.dailyCounts = { chart: 0, exercise: 0, trace: 0, ...raw.dailyCounts };
+            rewardState.dailyClaimed = { chart: false, exercise: false, trace: false, chest: false, ...raw.dailyClaimed };
+          }
+        }
+      } catch (e) {}
+      updateHeaderBuddyUI();
+      updateRewardsBadgeDot();
+    }
+
+    function saveRewardData() {
+      try {
+        localStorage.setItem('bv_rewards_v1', JSON.stringify({
+          dailyDate: rewardState.dailyDate,
+          dailyCounts: rewardState.dailyCounts,
+          dailyClaimed: rewardState.dailyClaimed,
+          unlockedBuddies: Array.from(rewardState.unlockedBuddies),
+          activeBuddy: rewardState.activeBuddy,
+          unlockedAcc: Array.from(rewardState.unlockedAcc),
+          activeAcc: rewardState.activeAcc,
+          unlockedStickers: Array.from(rewardState.unlockedStickers)
+        }));
+      } catch (e) {}
+    }
+
+    function updateHeaderBuddyUI() {
+      const b = BUDDY_CATALOG.find(x => x.id === rewardState.activeBuddy) || BUDDY_CATALOG[0];
+      const a = ACCESSORY_CATALOG.find(x => x.id === rewardState.activeAcc) || ACCESSORY_CATALOG[0];
+      const emojiEl = document.getElementById('headerBuddyEmoji');
+      const accEl = document.getElementById('headerBuddyAcc');
+      if (emojiEl) emojiEl.textContent = b.emoji;
+      if (accEl) accEl.textContent = a.emoji;
+    }
+
+    function hasClaimableDailyReward() {
+      const anyQuestReady = DAILY_QUEST_DEFS.some(q => (rewardState.dailyCounts[q.id] || 0) >= q.goal && !rewardState.dailyClaimed[q.id]);
+      const allDone = DAILY_QUEST_DEFS.every(q => (rewardState.dailyCounts[q.id] || 0) >= q.goal);
+      const chestReady = allDone && !rewardState.dailyClaimed.chest;
+      return anyQuestReady || chestReady;
+    }
+
+    function updateRewardsBadgeDot() {
+      const ready = hasClaimableDailyReward();
+      const dot1 = document.getElementById('rewardsDot');
+      const dot2 = document.getElementById('rewardsDotStatic');
+      if (dot1) dot1.classList.toggle('hidden', !ready);
+      if (dot2) dot2.classList.toggle('hidden', !ready);
+    }
+
+    function recordDailyQuest(questId, delta = 1) {
+      const today = getTodayKey();
+      if (rewardState.dailyDate !== today) {
+        rewardState.dailyDate = today;
+        rewardState.dailyCounts = { chart: 0, exercise: 0, trace: 0 };
+        rewardState.dailyClaimed = { chart: false, exercise: false, trace: false, chest: false };
+      }
+      if (rewardState.dailyCounts[questId] === undefined) return;
+      const def = DAILY_QUEST_DEFS.find(q => q.id === questId);
+      const prev = rewardState.dailyCounts[questId];
+      rewardState.dailyCounts[questId] = Math.min(def.goal, prev + delta);
+      saveRewardData();
+      updateRewardsBadgeDot();
+    }
+
+    function openRewardsModal(tabName = 'quests') {
+      rewardState.activeTab = tabName;
+      playSoundEffect('click');
+      document.getElementById('rewardsModal').classList.remove('hidden');
+      renderRewardsModal();
+    }
+
+    function closeRewardsModal() {
+      playSoundEffect('click');
+      document.getElementById('rewardsModal').classList.add('hidden');
+    }
+
+    function renderRewardsModal() {
+      const balEl = document.getElementById('modalStarBalance');
+      if (balEl) balEl.textContent = `${state.stars} ⭐`;
+
+      document.querySelectorAll('.rw-tab-btn').forEach(btn => {
+        const active = btn.dataset.rwtab === rewardState.activeTab;
+        btn.className = active
+          ? 'rw-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-amber-500 text-white shadow'
+          : 'rw-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+      });
+
+      const body = document.getElementById('rewardsModalBody');
+      if (!body) return;
+      clearNode(body);
+
+      if (rewardState.activeTab === 'quests') {
+        DAILY_QUEST_DEFS.forEach(q => {
+          const cur = Math.min(q.goal, rewardState.dailyCounts[q.id] || 0);
+          const pct = Math.round((cur / q.goal) * 100);
+          const done = cur >= q.goal;
+          const claimed = !!rewardState.dailyClaimed[q.id];
+
+          let actionBtn;
+          if (claimed) {
+            actionBtn = el('span', { className: 'px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-black shrink-0', textContent: '✅ Đã nhận' });
+          } else if (done) {
+            actionBtn = el('button', {
+              type: 'button',
+              className: 'btn-3d px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-white text-xs font-black shrink-0 animate-pulse',
+              textContent: `🎁 Nhận +${q.reward} ⭐`,
+              onClick: () => {
+                rewardState.dailyClaimed[q.id] = true;
+                saveRewardData();
+                updateRewardsBadgeDot();
+                playSoundEffect('correct');
+                addStars(q.reward, `Hoàn thành nhiệm vụ! +${q.reward} sao ⭐`, true);
+                renderRewardsModal();
+              }
+            });
+          } else {
+            actionBtn = el('button', {
+              type: 'button',
+              className: 'btn-3d px-3 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 dark:bg-slate-800 text-sky-700 dark:text-sky-300 text-xs font-black shrink-0',
+              textContent: 'Làm ngay ➜',
+              onClick: () => {
+                closeRewardsModal();
+                switchTab(q.tab);
+              }
+            });
+          }
+
+          body.appendChild(el('div', { className: 'p-3.5 rounded-2xl bg-amber-50/70 dark:bg-slate-900/70 border-2 border-amber-200 dark:border-slate-700 flex items-center justify-between gap-3' }, [
+            el('div', { className: 'flex items-center gap-3 flex-1 min-w-0' }, [
+              el('div', { className: 'w-11 h-11 rounded-2xl bg-white dark:bg-slate-800 border border-amber-200 dark:border-slate-700 flex items-center justify-center text-2xl shrink-0', textContent: q.icon }),
+              el('div', { className: 'flex-1 min-w-0' }, [
+                el('div', { className: 'text-sm font-black text-slate-800 dark:text-white truncate', textContent: q.title }),
+                el('div', { className: 'flex items-center gap-2 mt-1.5' }, [
+                  el('div', { className: 'flex-1 h-2.5 bg-white dark:bg-slate-800 rounded-full overflow-hidden border border-amber-200 dark:border-slate-700' }, [
+                    el('div', { className: 'h-full bg-gradient-to-r from-amber-400 to-emerald-500 rounded-full transition-all', style: { width: `${pct}%` } })
+                  ]),
+                  el('span', { className: 'text-xs font-black text-amber-700 dark:text-amber-300 shrink-0', textContent: `${cur}/${q.goal}` })
+                ])
+              ])
+            ]),
+            actionBtn
+          ]));
+        });
+
+        // Rương Quà Hằng Ngày
+        const allDone = DAILY_QUEST_DEFS.every(q => (rewardState.dailyCounts[q.id] || 0) >= q.goal);
+        const chestClaimed = !!rewardState.dailyClaimed.chest;
+        body.appendChild(el('div', { className: 'p-4 rounded-3xl bg-gradient-to-r from-fuchsia-500/15 via-pink-500/15 to-amber-500/15 border-2 border-fuchsia-300 dark:border-fuchsia-500/50 flex flex-wrap items-center justify-between gap-3' }, [
+          el('div', { className: 'flex items-center gap-3' }, [
+            el('span', { className: 'text-4xl', textContent: chestClaimed ? '🎊' : '🎁' }),
+            el('div', {}, [
+              el('div', { className: 'text-base font-black text-fuchsia-800 dark:text-fuchsia-200', textContent: 'Rương Quà Thưởng Hằng Ngày' }),
+              el('div', { className: 'text-xs font-bold text-slate-600 dark:text-slate-300', textContent: 'Hoàn thành cả 3 nhiệm vụ hôm nay để mở rương +15 sao!' })
+            ])
+          ]),
+          chestClaimed
+            ? el('span', { className: 'px-3.5 py-2 rounded-xl bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs font-black', textContent: '✅ Đã mở hôm nay' })
+            : el('button', {
+                type: 'button',
+                disabled: !allDone,
+                className: allDone
+                  ? 'btn-3d px-4 py-2.5 rounded-xl bg-gradient-to-r from-fuchsia-500 to-amber-500 text-white text-xs sm:text-sm font-black animate-pulse'
+                  : 'px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-400 text-xs sm:text-sm font-black',
+                textContent: allDone ? '🎉 Mở Rương (+15 ⭐)' : '🔒 Chưa đủ 3/3',
+                onClick: () => {
+                  rewardState.dailyClaimed.chest = true;
+                  saveRewardData();
+                  updateRewardsBadgeDot();
+                  playSoundEffect('fanfare');
+                  triggerConfetti();
+                  addStars(15, 'Mở Rương Quà Hằng Ngày! +15 sao 🏆', true);
+                  renderRewardsModal();
+                }
+              })
+        ]));
+      } else if (rewardState.activeTab === 'buddy') {
+        const curB = BUDDY_CATALOG.find(x => x.id === rewardState.activeBuddy) || BUDDY_CATALOG[0];
+        const curA = ACCESSORY_CATALOG.find(x => x.id === rewardState.activeAcc) || ACCESSORY_CATALOG[0];
+
+        // Khung xem trước bạn đồng hành
+        body.appendChild(el('div', { className: 'p-4 rounded-3xl bg-gradient-to-br from-amber-50 to-orange-100 dark:from-slate-800 dark:to-slate-900 border-2 border-amber-300 dark:border-slate-700 text-center' }, [
+          el('div', { className: 'relative inline-flex items-center justify-center w-24 h-24 rounded-3xl bg-white dark:bg-slate-800 border-2 border-amber-300 shadow-md text-6xl animate-float' }, [
+            el('span', { textContent: curB.emoji }),
+            curA.emoji ? el('span', { className: 'absolute -top-4 -right-2 text-3xl', textContent: curA.emoji }) : null
+          ]),
+          el('div', { className: 'text-base font-black text-slate-800 dark:text-white mt-2', textContent: `${curB.name} đang đồng hành cùng bé!` }),
+          el('div', { className: 'text-xs font-bold text-slate-500 dark:text-slate-400', textContent: 'Dùng sao thưởng ⭐ để mở khóa thêm bạn mới và phụ kiện đáng yêu' })
+        ]));
+
+        // Danh sách Bạn đồng hành
+        body.appendChild(el('div', { className: 'text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400', textContent: 'Chọn Bạn Đồng Hành' }));
+        const buddyGrid = el('div', { className: 'grid grid-cols-2 sm:grid-cols-3 gap-2.5' });
+        BUDDY_CATALOG.forEach(item => {
+          const owned = rewardState.unlockedBuddies.has(item.id);
+          const active = rewardState.activeBuddy === item.id;
+          buddyGrid.appendChild(el('button', {
+            type: 'button',
+            className: `btn-3d p-3 rounded-2xl border-2 flex flex-col items-center gap-1 transition-all ${
+              active ? 'bg-amber-100 dark:bg-amber-500/20 border-amber-500 ring-2 ring-amber-400'
+                : owned ? 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'
+                : 'bg-slate-50 dark:bg-slate-900/60 border-dashed border-slate-300 dark:border-slate-700'
+            }`,
+            onClick: () => {
+              if (owned) {
+                rewardState.activeBuddy = item.id;
+                saveRewardData();
+                updateHeaderBuddyUI();
+                playSoundEffect('click');
+                renderRewardsModal();
+              } else if (state.stars >= item.cost) {
+                state.stars -= item.cost;
+                document.getElementById('starCountDisplay').textContent = String(state.stars);
+                saveProgress();
+                rewardState.unlockedBuddies.add(item.id);
+                rewardState.activeBuddy = item.id;
+                saveRewardData();
+                updateHeaderBuddyUI();
+                playSoundEffect('fanfare');
+                triggerConfetti();
+                showToast(`Chào mừng bạn mới ${item.name}!`, item.emoji);
+                renderRewardsModal();
+              } else {
+                playSoundEffect('wrong');
+                showToast(`Cần thêm ${item.cost - state.stars} ⭐ để mở khóa ${item.name}!`, '⭐');
+              }
+            }
+          }, [
+            el('span', { className: `text-4xl ${owned ? '' : 'opacity-60'}`, textContent: item.emoji }),
+            el('span', { className: 'text-xs font-black text-slate-800 dark:text-slate-100', textContent: item.name }),
+            el('span', {
+              className: `text-[11px] font-extrabold px-2 py-0.5 rounded-lg ${active ? 'bg-amber-500 text-white' : owned ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-amber-100 dark:bg-slate-800 text-amber-700 dark:text-amber-300'}`,
+              textContent: active ? 'Đang chọn' : owned ? 'Đã sở hữu' : `Đổi ${item.cost} ⭐`
+            })
+          ]));
+        });
+        body.appendChild(buddyGrid);
+
+        // Danh sách Phụ kiện
+        body.appendChild(el('div', { className: 'text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 pt-1', textContent: 'Phụ Kiện Cho Bạn Đồng Hành' }));
+        const accGrid = el('div', { className: 'grid grid-cols-3 sm:grid-cols-5 gap-2' });
+        ACCESSORY_CATALOG.forEach(item => {
+          const owned = rewardState.unlockedAcc.has(item.id);
+          const active = rewardState.activeAcc === item.id;
+          accGrid.appendChild(el('button', {
+            type: 'button',
+            className: `btn-3d p-2.5 rounded-2xl border-2 flex flex-col items-center gap-1 ${
+              active ? 'bg-pink-100 dark:bg-pink-500/20 border-pink-500'
+                : owned ? 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'
+                : 'bg-slate-50 dark:bg-slate-900/60 border-dashed border-slate-300 dark:border-slate-700'
+            }`,
+            onClick: () => {
+              if (owned) {
+                rewardState.activeAcc = item.id;
+                saveRewardData();
+                updateHeaderBuddyUI();
+                playSoundEffect('click');
+                renderRewardsModal();
+              } else if (state.stars >= item.cost) {
+                state.stars -= item.cost;
+                document.getElementById('starCountDisplay').textContent = String(state.stars);
+                saveProgress();
+                rewardState.unlockedAcc.add(item.id);
+                rewardState.activeAcc = item.id;
+                saveRewardData();
+                updateHeaderBuddyUI();
+                playSoundEffect('correct');
+                showToast(`Đã mở khóa ${item.name}!`, item.emoji || '✨');
+                renderRewardsModal();
+              } else {
+                playSoundEffect('wrong');
+                showToast(`Cần thêm ${item.cost - state.stars} ⭐ để đổi ${item.name}!`, '⭐');
+              }
+            }
+          }, [
+            el('span', { className: 'text-2xl', textContent: item.emoji || '🚫' }),
+            el('span', { className: 'text-[11px] font-black text-slate-700 dark:text-slate-200 text-center leading-tight', textContent: item.name }),
+            el('span', { className: 'text-[10px] font-extrabold text-amber-600 dark:text-amber-300', textContent: active ? 'Đang đeo' : owned ? 'Đã có' : `${item.cost} ⭐` })
+          ]));
+        });
+        body.appendChild(accGrid);
+      } else {
+        // Sổ Sticker (12 hình dán)
+        body.appendChild(el('div', { className: 'flex items-center justify-between text-xs font-extrabold text-slate-600 dark:text-slate-300' }, [
+          el('span', { textContent: 'Dùng sao thưởng ⭐ để sưu tập đủ 12 Sticker đặc biệt!' }),
+          el('span', { className: 'text-amber-600 dark:text-amber-300 font-black', textContent: `Đã sưu tập: ${rewardState.unlockedStickers.size} / ${STICKER_CATALOG.length}` })
+        ]));
+
+        const stickerGrid = el('div', { className: 'grid grid-cols-3 sm:grid-cols-4 gap-3' });
+        STICKER_CATALOG.forEach(st => {
+          const owned = rewardState.unlockedStickers.has(st.id);
+          const card = el('button', {
+            type: 'button',
+            className: `btn-3d p-3 rounded-2xl border-2 flex flex-col items-center gap-1.5 transition-all ${
+              owned
+                ? 'bg-gradient-to-b from-amber-50 to-white dark:from-slate-800 dark:to-slate-900 border-amber-300 dark:border-amber-500/60 shadow'
+                : 'bg-slate-100/80 dark:bg-slate-900/60 border-dashed border-slate-300 dark:border-slate-700'
+            }`,
+            onClick: () => {
+              if (owned) {
+                playSoundEffect('sparkle');
+                card.classList.add('animate-pop');
+                setTimeout(() => card.classList.remove('animate-pop'), 300);
+                showToast(`Sticker "${st.name}" thật đẹp!`, st.emoji);
+              } else if (state.stars >= st.cost) {
+                state.stars -= st.cost;
+                document.getElementById('starCountDisplay').textContent = String(state.stars);
+                saveProgress();
+                rewardState.unlockedStickers.add(st.id);
+                saveRewardData();
+                playSoundEffect('fanfare');
+                triggerConfetti();
+                showToast(`Đã sưu tập Sticker "${st.name}"!`, st.emoji);
+                renderRewardsModal();
+              } else {
+                playSoundEffect('wrong');
+                showToast(`Cần thêm ${st.cost - state.stars} ⭐ để đổi Sticker này!`, '⭐');
+              }
+            }
+          }, [
+            el('span', { className: `text-4xl sm:text-5xl transition-all ${owned ? '' : 'grayscale opacity-35'}`, textContent: st.emoji }),
+            el('span', { className: 'text-[11px] font-black text-slate-800 dark:text-slate-100 text-center leading-tight', textContent: st.name }),
+            el('span', {
+              className: `text-[10px] font-black px-2 py-0.5 rounded-full ${owned ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-amber-200/80 dark:bg-slate-800 text-amber-800 dark:text-amber-300'}`,
+              textContent: owned ? '✨ Đã mở' : `Đổi ${st.cost} ⭐`
+            })
+          ]);
+          stickerGrid.appendChild(card);
+        });
+        body.appendChild(stickerGrid);
+      }
+    }
+
+    // =========================================================================
+    // 18. ÔN TẬP THÔNG MINH (SPACED REPETITION) & GÓC PHỤ HUYNH (PARENTS AREA)
+    // =========================================================================
+    const masteryState = {
+      smartEnabled: true,
+      parentUnlocked: false,
+      gateA: 7,
+      gateB: 6,
+      stats: { en: {}, vi: {} } // { upper: { ok: number, wrong: number } }
+    };
+
+    function loadMasteryData() {
+      try {
+        const raw = JSON.parse(localStorage.getItem('bv_mastery_v1') || 'null');
+        if (raw && typeof raw === 'object') {
+          if (typeof raw.smartEnabled === 'boolean') masteryState.smartEnabled = raw.smartEnabled;
+          if (raw.stats && raw.stats.en && raw.stats.vi) {
+            masteryState.stats = raw.stats;
+          }
+        }
+      } catch (e) {}
+    }
+
+    function saveMasteryData() {
+      try {
+        localStorage.setItem('bv_mastery_v1', JSON.stringify({
+          smartEnabled: masteryState.smartEnabled,
+          stats: masteryState.stats
+        }));
+      } catch (e) {}
+    }
+
+    function recordLetterOutcome(lang, upperChar, isCorrect) {
+      if (!lang || !upperChar) return;
+      if (!masteryState.stats[lang]) masteryState.stats[lang] = {};
+      if (!masteryState.stats[lang][upperChar]) {
+        masteryState.stats[lang][upperChar] = { ok: 0, wrong: 0 };
+      }
+      if (isCorrect) masteryState.stats[lang][upperChar].ok++;
+      else masteryState.stats[lang][upperChar].wrong++;
+      saveMasteryData();
+    }
+
+    function getWeakLetters(lang, limit = 6) {
+      const langStats = masteryState.stats[lang] || {};
+      return Object.keys(langStats)
+        .map(upper => {
+          const s = langStats[upper];
+          const score = s.wrong * 2 - s.ok;
+          return { upper, ok: s.ok, wrong: s.wrong, score };
+        })
+        .filter(x => x.wrong > 0)
+        .sort((a, b) => b.wrong - a.wrong || b.score - a.score)
+        .slice(0, limit);
+    }
+
+    // Chọn chữ cái ưu tiên các chữ bé hay làm sai khi bật Ôn tập thông minh
+    function pickSmartLetter(list, lang) {
+      if (!masteryState.smartEnabled) {
+        return list[Math.floor(Math.random() * list.length)];
+      }
+      const langStats = masteryState.stats[lang] || {};
+      const weights = list.map(item => {
+        const s = langStats[item.upper];
+        if (!s) return 1.2;
+        if (s.wrong > s.ok) return 4.5;
+        if (s.wrong > 0) return 2.5;
+        return 1;
+      });
+      const totalW = weights.reduce((sum, w) => sum + w, 0);
+      let r = Math.random() * totalW;
+      for (let i = 0; i < list.length; i++) {
+        r -= weights[i];
+        if (r <= 0) return list[i];
+      }
+      return list[list.length - 1];
+    }
+
+    function openParentsModal() {
+      playSoundEffect('click');
+      if (!masteryState.parentUnlocked) {
+        masteryState.gateA = 5 + Math.floor(Math.random() * 5);
+        masteryState.gateB = 4 + Math.floor(Math.random() * 5);
+      }
+      document.getElementById('parentsModal').classList.remove('hidden');
+      renderParentsModal();
+    }
+
+    function closeParentsModal() {
+      playSoundEffect('click');
+      document.getElementById('parentsModal').classList.add('hidden');
+    }
+
+    function renderParentsModal() {
+      const body = document.getElementById('parentsModalBody');
+      if (!body) return;
+      clearNode(body);
+
+      // Cổng kiểm tra nhẹ dành cho phụ huynh
+      if (!masteryState.parentUnlocked) {
+        const answerInput = el('input', {
+          type: 'number',
+          placeholder: 'Nhập kết quả...',
+          className: 'ws-input w-40 px-4 py-2.5 rounded-2xl border-2 border-indigo-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-center text-xl font-black text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500'
+        });
+
+        const checkGate = () => {
+          const expected = masteryState.gateA + masteryState.gateB;
+          if (Number(answerInput.value) === expected) {
+            masteryState.parentUnlocked = true;
+            playSoundEffect('correct');
+            renderParentsModal();
+          } else {
+            playSoundEffect('wrong');
+            answerInput.classList.add('animate-shake', 'border-rose-500');
+            setTimeout(() => answerInput.classList.remove('animate-shake', 'border-rose-500'), 380);
+            showToast('Kết quả chưa đúng, bố mẹ thử lại nhé!', '🔒');
+          }
+        };
+
+        answerInput.addEventListener('keydown', e => {
+          if (e.key === 'Enter') checkGate();
+        });
+
+        body.appendChild(el('div', { className: 'py-6 text-center space-y-4' }, [
+          el('div', { className: 'text-5xl', textContent: '🔐' }),
+          el('h3', { className: 'text-lg font-black text-slate-800 dark:text-white', textContent: 'Xác nhận Phụ Huynh' }),
+          el('p', { className: 'text-sm font-semibold text-slate-500 dark:text-slate-400', textContent: 'Giải phép tính nhỏ dưới đây để mở bảng thống kê học tập của bé:' }),
+          el('div', { className: 'text-3xl font-black text-indigo-600 dark:text-indigo-300', textContent: `${masteryState.gateA} + ${masteryState.gateB} = ?` }),
+          el('div', { className: 'flex items-center justify-center gap-2' }, [
+            answerInput,
+            el('button', {
+              type: 'button',
+              className: 'btn-3d px-5 py-2.5 rounded-2xl bg-indigo-500 hover:bg-indigo-600 text-white font-black text-sm',
+              textContent: 'Mở khóa',
+              onClick: checkGate
+            })
+          ])
+        ]));
+        setTimeout(() => answerInput.focus(), 50);
+        return;
+      }
+
+      // Nội dung Bảng điều khiển Phụ Huynh
+      const lang = state.lang;
+      const list = ALPHABET_DATA[lang];
+      const langStats = masteryState.stats[lang] || {};
+      const langLabel = lang === 'en' ? 'Tiếng Anh (26 chữ)' : 'Tiếng Việt (29 chữ)';
+
+      let totalOk = 0;
+      let totalWrong = 0;
+      Object.values(langStats).forEach(s => {
+        totalOk += s.ok || 0;
+        totalWrong += s.wrong || 0;
+      });
+      const totalAttempts = totalOk + totalWrong;
+      const accuracy = totalAttempts > 0 ? Math.round((totalOk / totalAttempts) * 100) : 0;
+
+      // 1. Thẻ tổng quan 4 chỉ số
+      body.appendChild(el('div', { className: 'grid grid-cols-2 sm:grid-cols-4 gap-2.5' }, [
+        el('div', { className: 'p-3 rounded-2xl bg-teal-50 dark:bg-teal-500/15 border border-teal-200 dark:border-teal-500/40 text-center' }, [
+          el('div', { className: 'text-xs font-bold text-teal-700 dark:text-teal-300', textContent: 'Đã khám phá' }),
+          el('div', { className: 'text-xl font-black text-teal-800 dark:text-teal-200 mt-0.5', textContent: `${state.learned[lang].size}/${list.length}` })
+        ]),
+        el('div', { className: 'p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/40 text-center' }, [
+          el('div', { className: 'text-xs font-bold text-emerald-700 dark:text-emerald-300', textContent: 'Tỷ lệ đúng' }),
+          el('div', { className: 'text-xl font-black text-emerald-800 dark:text-emerald-200 mt-0.5', textContent: totalAttempts > 0 ? `${accuracy}%` : '—' })
+        ]),
+        el('div', { className: 'p-3 rounded-2xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/40 text-center' }, [
+          el('div', { className: 'text-xs font-bold text-amber-700 dark:text-amber-300', textContent: 'Tổng lượt làm' }),
+          el('div', { className: 'text-xl font-black text-amber-800 dark:text-amber-200 mt-0.5', textContent: String(totalAttempts) })
+        ]),
+        el('div', { className: 'p-3 rounded-2xl bg-pink-50 dark:bg-pink-500/15 border border-pink-200 dark:border-pink-500/40 text-center' }, [
+          el('div', { className: 'text-xs font-bold text-pink-700 dark:text-pink-300', textContent: 'Sticker đã mở' }),
+          el('div', { className: 'text-xl font-black text-pink-800 dark:text-pink-200 mt-0.5', textContent: `${rewardState.unlockedStickers.size}/${STICKER_CATALOG.length}` })
+        ])
+      ]));
+
+      // 2. Bật / tắt Ôn tập thông minh
+      body.appendChild(el('div', { className: 'p-3.5 rounded-2xl bg-indigo-50/70 dark:bg-slate-900/70 border border-indigo-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3' }, [
+        el('div', {}, [
+          el('div', { className: 'text-sm font-black text-indigo-800 dark:text-indigo-200', textContent: '🧠 Tự động ưu tiên ôn chữ bé hay sai' }),
+          el('div', { className: 'text-xs font-semibold text-slate-600 dark:text-slate-400', textContent: 'Tăng tần suất xuất hiện của chữ hay nhầm trong Đố vui, Bắn bóng & Nghe chọn' })
+        ]),
+        el('button', {
+          type: 'button',
+          className: `btn-3d px-3.5 py-2 rounded-xl text-xs font-black ${
+            masteryState.smartEnabled ? 'bg-emerald-500 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+          }`,
+          textContent: masteryState.smartEnabled ? '✅ Đang bật' : '⚪ Đang tắt',
+          onClick: () => {
+            masteryState.smartEnabled = !masteryState.smartEnabled;
+            saveMasteryData();
+            playSoundEffect('click');
+            renderParentsModal();
+          }
+        })
+      ]));
+
+      // 3. Danh sách chữ cái bé hay nhầm nhất + Nút tạo phiếu ôn riêng
+      const weak = getWeakLetters(lang, 8);
+      const weakSection = el('div', { className: 'p-4 rounded-2xl bg-rose-50/60 dark:bg-slate-900/70 border border-rose-200 dark:border-slate-700 space-y-3' }, [
+        el('div', { className: 'flex flex-wrap items-center justify-between gap-2' }, [
+          el('h3', { className: 'text-sm font-black text-rose-700 dark:text-rose-300', textContent: `⚠️ Chữ cái bé hay nhầm (${langLabel})` }),
+          weak.length > 0
+            ? el('button', {
+                type: 'button',
+                className: 'btn-3d px-3 py-1.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-black',
+                textContent: '📄 Tạo Phiếu Ôn Chữ Yếu',
+                onClick: () => {
+                  const focusList = weak.map(w => w.upper);
+                  closeParentsModal();
+                  switchTab('worksheet');
+                  initWorksheet(true, focusList);
+                  showToast(`Đã tạo phiếu ôn tập trung các chữ: ${focusList.slice(0, 5).join(', ')}`, '📄');
+                }
+              })
+            : null
+        ])
+      ]);
+
+      if (weak.length === 0) {
+        weakSection.appendChild(el('p', {
+          className: 'text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400',
+          textContent: 'Chưa có chữ cái nào bị làm sai. Bé làm bài tập để hệ thống tự động phân tích nhé!'
+        }));
+      } else {
+        const chips = el('div', { className: 'flex flex-wrap gap-2' });
+        weak.forEach(w => {
+          const itemIdx = list.findIndex(it => it.upper === w.upper);
+          chips.appendChild(el('button', {
+            type: 'button',
+            title: 'Bấm để tập viết chữ này',
+            className: 'btn-3d px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border-2 border-rose-300 dark:border-rose-500/60 flex items-center gap-2 text-xs font-black',
+            onClick: () => {
+              if (itemIdx >= 0) {
+                closeParentsModal();
+                switchTab('trace');
+                selectTraceLetter(itemIdx, true);
+              }
+            }
+          }, [
+            el('span', { className: 'text-base text-rose-600 dark:text-rose-300', textContent: w.upper }),
+            el('span', { className: 'text-slate-500 dark:text-slate-400', textContent: `Sai ${w.wrong} • Đúng ${w.ok}` }),
+            el('span', { className: 'text-sky-600 dark:text-sky-300', textContent: '✍️' })
+          ]));
+        });
+        weakSection.appendChild(chips);
+      }
+      body.appendChild(weakSection);
+
+      // 4. Bản đồ mức độ thuộc từng chữ cái
+      const heatGrid = el('div', { className: 'grid grid-cols-6 sm:grid-cols-9 gap-1.5' });
+      list.forEach(item => {
+        const s = langStats[item.upper];
+        let cls = 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400';
+        let tip = 'Chưa luyện tập';
+        if (s) {
+          tip = `Đúng ${s.ok} • Sai ${s.wrong}`;
+          if (s.wrong > s.ok) cls = 'bg-rose-500/20 border-rose-400 text-rose-700 dark:text-rose-300';
+          else if (s.ok > 0) cls = 'bg-emerald-500/20 border-emerald-400 text-emerald-700 dark:text-emerald-300';
+        }
+        heatGrid.appendChild(el('div', {
+          title: `${item.upper}: ${tip}`,
+          className: `py-1.5 rounded-xl border text-center font-black text-sm ${cls}`,
+          textContent: item.upper
+        }));
+      });
+
+      body.appendChild(el('div', { className: 'space-y-2' }, [
+        el('div', { className: 'flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold text-slate-600 dark:text-slate-300' }, [
+          el('span', { textContent: `Bản đồ ghi nhớ (${langLabel}):` }),
+          el('span', { textContent: '🟢 Thuộc tốt • 🔴 Hay nhầm • ⚪ Chưa làm' })
+        ]),
+        heatGrid
+      ]));
+
+      // 5. Nút xóa thống kê lỗi (giữ nguyên sao & sticker của bé)
+      body.appendChild(el('div', { className: 'pt-2 border-t border-slate-200 dark:border-slate-700 flex justify-end' }, [
+        el('button', {
+          type: 'button',
+          className: 'btn-3d px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-rose-100 dark:bg-slate-800 dark:hover:bg-rose-900/40 border border-slate-300 dark:border-slate-600 text-xs font-black text-slate-700 dark:text-slate-300',
+          textContent: '🗑️ Xóa thống kê lỗi (giữ nguyên sao & sticker)',
+          onClick: () => {
+            masteryState.stats[lang] = {};
+            saveMasteryData();
+            playSoundEffect('click');
+            showToast(`Đã làm mới thống kê lỗi ${langLabel}`, '🗑️');
+            renderParentsModal();
+          }
+        })
+      ]));
+    }
+
+    // =========================================================================
+    // 19. KHỞI TẠO SỰ KIỆN & CHẠY ỨNG DỤNG SAU WINDOW.ONLOAD
     // =========================================================================
     window.onload = function () {
       loadSavedData();
+      loadRewardData();
+      loadMasteryData();
       renderNavTabs();
 
       // Đánh dấu người dùng đã tương tác để cho phép tự động đọc âm thanh
@@ -3669,9 +5397,27 @@
       window.addEventListener('pointerdown', markInteracted, { once: true });
       window.addEventListener('keydown', markInteracted, { once: true });
 
-      // Header events
+      // Header & Rewards modal events
       document.getElementById('btnLangEn').addEventListener('click', () => switchLanguage('en'));
       document.getElementById('btnLangVi').addEventListener('click', () => switchLanguage('vi'));
+      document.getElementById('btnOpenRewards').addEventListener('click', () => openRewardsModal('quests'));
+      document.getElementById('headerBuddyBadge').addEventListener('click', () => openRewardsModal('buddy'));
+      document.getElementById('btnCloseRewards').addEventListener('click', closeRewardsModal);
+      document.getElementById('rewardsModal').addEventListener('click', e => {
+        if (e.target.id === 'rewardsModal') closeRewardsModal();
+      });
+      document.getElementById('btnOpenParents').addEventListener('click', openParentsModal);
+      document.getElementById('btnCloseParents').addEventListener('click', closeParentsModal);
+      document.getElementById('parentsModal').addEventListener('click', e => {
+        if (e.target.id === 'parentsModal') closeParentsModal();
+      });
+      document.querySelectorAll('.rw-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          rewardState.activeTab = btn.dataset.rwtab;
+          playSoundEffect('click');
+          renderRewardsModal();
+        });
+      });
       document.getElementById('btnToggleSound').addEventListener('click', () => {
         const next = !state.soundEnabled;
         applySoundSetting(next, true);
@@ -3818,6 +5564,17 @@
           });
         });
       });
+      document.getElementById('btnToggleStarGuide').addEventListener('click', e => {
+        traceGuideEnabled = !traceGuideEnabled;
+        playSoundEffect('click');
+        e.currentTarget.textContent = traceGuideEnabled ? '⭐ Sao dẫn đường: Bật' : '⭐ Sao dẫn đường: Tắt';
+        e.currentTarget.className = traceGuideEnabled
+          ? 'btn-3d px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs sm:text-sm font-black flex items-center gap-1'
+          : 'btn-3d px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs sm:text-sm font-black flex items-center gap-1';
+        const wrap = document.getElementById('traceProgressWrap');
+        if (wrap) wrap.classList.toggle('hidden', !traceGuideEnabled);
+        drawTracingGuides();
+      });
       document.getElementById('btnTraceSpeak').addEventListener('click', () => {
         const item = ALPHABET_DATA[state.lang][state.traceIndex];
         if (item) speakText(item.speechWord, state.lang);
@@ -3825,12 +5582,16 @@
       document.getElementById('btnUndoCanvas').addEventListener('click', () => {
         if (traceStrokes.length === 0) return;
         traceStrokes.pop();
+        traceAutoCompleted = false;
         playSoundEffect('click');
+        recomputeTraceCheckpointsFromStrokes();
         drawTracingGuides();
       });
       document.getElementById('btnClearCanvas').addEventListener('click', () => {
         traceStrokes = [];
+        traceAutoCompleted = false;
         playSoundEffect('click');
+        recomputeTraceCheckpointsFromStrokes();
         drawTracingGuides();
       });
       document.getElementById('btnFinishTrace').addEventListener('click', () => {
@@ -3839,7 +5600,10 @@
           return;
         }
         playSoundEffect('correct');
-        addStars(2, 'Bé viết chữ đẹp quá! +2 sao ⭐');
+        if (!traceAutoCompleted) {
+          recordDailyQuest('trace', 1);
+          addStars(2, 'Bé viết chữ đẹp quá! +2 sao ⭐');
+        }
         selectTraceLetter(state.traceIndex + 1, true);
       });
 
@@ -3888,10 +5652,15 @@
         if (state.activeTab === 'worksheet') redrawAllWsMatchLines();
       });
 
+      // Tab 11: Games events
+      document.querySelectorAll('.game-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => setGameMode(btn.dataset.gamemode));
+      });
+
       setupTracingEvents();
       renderTracePalette();
 
-      // Khởi chạy dữ liệu ban đầu cho tất cả 10 tab
+      // Khởi chạy dữ liệu ban đầu cho tất cả 11 tab
       switchTab('random', true);
       startRandomSession();
       renderAlphabetChart();
@@ -3905,6 +5674,7 @@
       renderTraceSelector();
       selectTraceLetter(0, false);
       initWorksheet(false);
+      if (state.activeTab === 'games') renderGamesStage();
     };
   </script>
 </body>
